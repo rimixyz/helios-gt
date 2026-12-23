@@ -1,0 +1,76 @@
+# Helios GT - English (US)
+
+profile.ULTRA_LEVE=§bUltra-Light (60+ FPS)
+profile.GT710_OTIMIZADO=§aGT 710 Optimized (Default)
+profile.CINEMA=§dCinema (Screenshots)
+
+screen.SHADOWS=Shadows
+screen.SKY_ATMOS=Sky, Sun & Atmosphere
+screen.WATER=Water & Reflections
+screen.LIGHTING=Lighting & Foliage
+screen.CAMERA=Camera & Color
+
+option.ENABLE_SHADOWS=Dynamic Shadows
+option.ENABLE_SHADOWS.comment=Enables real-time sun and moon shadows. Disable in Ultra-Light profile for max FPS on GT 710.
+option.shadowMapResolution=Shadow Resolution
+option.shadowMapResolution.comment=512 with non-linear distortion delivers crisp near-player shadows at minimal cost.
+option.shadowDistance=Shadow Distance
+option.SHADOW_QUALITY=Shadow Filtering
+value.SHADOW_QUALITY.0=Hardware PCF (1 tap - Max FPS)
+value.SHADOW_QUALITY.1=Soft (2 taps IGN)
+value.SHADOW_QUALITY.2=Cinema (4 taps IGN)
+option.SHADOW_STRENGTH=Shadow Contrast
+option.PIXELATED_SHADOWS=Pixelated Shadows
+option.GRASS_SHADOWS=Grass & Flower Shadows
+option.ENTITY_SHADOWS=Entity Shadows
+value.ENTITY_SHADOWS.0=Off
+value.ENTITY_SHADOWS.1=On
+
+option.sunPathRotation=Sun Tilt Angle
+suffix.sunPathRotation=°
+option.GODRAYS=Sun Shafts (Godrays)
+option.GODRAYS.comment=Lightweight radial sun shafts; zero cost when facing away from the sun.
+option.GODRAYS_STRENGTH=Godrays Strength
+option.GODRAYS_SAMPLES=Godrays Quality
+option.CLOUD_STYLE=Cloud Style
+value.CLOUD_STYLE.0=Enhanced Vanilla
+value.CLOUD_STYLE.1=Realistic Lit 2D
+value.CLOUD_STYLE.2=Off
+option.CLOUD_COVERAGE=Cloud Coverage
+option.CLOUD_BRIGHTNESS=Cloud Brightness
+option.ATMOSPHERIC_FOG=Atmospheric Fog
+option.FOG_DENSITY=Fog Density
+option.BORDER_FOG=Chunk Border Fog
+option.STARS_STRENGTH=Stars Brightness
+
+option.WATER_SSR=Water Reflections (SSR)
+option.WATER_SSR.comment=Reflects trees, terrain & clouds from half-res buffer with zero feedback loop.
+option.SSR_STEPS=SSR Quality Steps
+option.WATER_WAVES=Water Waves
+option.WATER_WAVE_STRENGTH=Wave Strength
+option.WATER_REFRACTION=Underwater Refraction
+option.WATER_CAUSTICS=Shallow Caustics
+option.WATER_CLARITY=Water Clarity
+option.WET_GROUND_RAIN=Wet Ground in Rain
+
+option.FOLIAGE_SSS=Foliage Subsurface Light
+option.WAVING_FOLIAGE=Waving Leaves & Grass
+option.HANDHELD_LIGHT=Handheld Dynamic Light
+option.TORCH_WARMTH=Torch Warmth
+option.TORCH_FLICKER=Torch Flicker
+option.EMISSIVE_ORES=Glowing Ores
+option.NIGHT_BRIGHTNESS=Night Brightness
+option.CAVE_BRIGHTNESS=Minimum Cave Light
+
+option.TONEMAP_MODE=Tonemapping
+value.TONEMAP_MODE.1=AgX Punchy (Cinema)
+value.TONEMAP_MODE.2=AgX Natural
+value.TONEMAP_MODE.3=ACES Filmic
+option.BLOOM_GLOW=HDR Bloom Glow
+option.BLOOM_STRENGTH=Bloom Strength
+option.EXPOSURE=Exposure
+option.SATURATION=Saturation
+option.VIBRANCE=Vibrance
+option.CONTRAST=Contrast
+option.VIGNETTE=Vignette
+option.DITHERING=Anti-Banding Dithering

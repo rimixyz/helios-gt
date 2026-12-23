@@ -1,0 +1,82 @@
+# Helios GT - Português (Brasil)
+
+profile.ULTRA_LEVE=§bUltra-Leve (60+ FPS)
+profile.GT710_OTIMIZADO=§aOtimizado GT 710 (Padrão)
+profile.CINEMA=§dCinema (Prints)
+
+screen.SHADOWS=Sombras
+screen.SKY_ATMOS=Céu, Sol e Atmosfera
+screen.WATER=Água e Reflexos
+screen.LIGHTING=Iluminação e Vegetação
+screen.CAMERA=Câmera e Cores
+
+option.ENABLE_SHADOWS=Sombras Reais
+option.ENABLE_SHADOWS.comment=Ativa sombras dinâmicas do sol e da lua. Desligar no perfil Ultra-Leve maximiza o FPS na GT 710.
+option.shadowMapResolution=Resolução da Sombra
+option.shadowMapResolution.comment=512 com distorção não-linear já entrega nitidez excelente de perto com peso mínimo.
+option.shadowDistance=Distância da Sombra
+option.SHADOW_QUALITY=Suavização da Sombra
+value.SHADOW_QUALITY.0=Hardware PCF (1 tap - Máx FPS)
+value.SHADOW_QUALITY.1=Suave (2 taps IGN)
+value.SHADOW_QUALITY.2=Cinema (4 taps IGN)
+option.SHADOW_STRENGTH=Força da Sombra
+option.SHADOW_STRENGTH.comment=Controla o contraste entre áreas no sol e na sombra.
+option.PIXELATED_SHADOWS=Sombras Pixeladas
+option.PIXELATED_SHADOWS.comment=Alinha as sombras na grade de 16px por bloco para um visual mais nítido.
+option.GRASS_SHADOWS=Sombra de Grama/Flores
+option.GRASS_SHADOWS.comment=Desligado por padrão para economizar muitos triângulos na GT 710.
+option.ENTITY_SHADOWS=Sombra de Entidades
+value.ENTITY_SHADOWS.0=Desligado
+value.ENTITY_SHADOWS.1=Ligado
+
+option.sunPathRotation=Inclinação do Sol
+suffix.sunPathRotation=°
+option.GODRAYS=Raios de Sol (Godrays)
+option.GODRAYS.comment=Raios solares radiais leves; custo zero quando você olha para o lado oposto do sol.
+option.GODRAYS_STRENGTH=Intensidade dos Godrays
+option.GODRAYS_SAMPLES=Qualidade dos Godrays
+option.CLOUD_STYLE=Estilo de Nuvens
+value.CLOUD_STYLE.0=Vanilla Melhorada
+value.CLOUD_STYLE.1=Realista 2D Iluminada
+value.CLOUD_STYLE.2=Desligado
+option.CLOUD_COVERAGE=Cobertura de Nuvens
+option.CLOUD_BRIGHTNESS=Brilho das Nuvens
+option.ATMOSPHERIC_FOG=Névoa Atmosférica
+option.FOG_DENSITY=Densidade da Névoa
+option.BORDER_FOG=Névoa de Borda (Chunks)
+option.STARS_STRENGTH=Brilho das Estrelas
+
+option.WATER_SSR=Reflexo Real na Água (SSR)
+option.WATER_SSR.comment=Reflete árvores, montanhas e nuvens usando buffer meia-resolução sem feedback loop.
+option.SSR_STEPS=Passos do Reflexo (SSR)
+option.WATER_WAVES=Ondas na Água
+option.WATER_WAVE_STRENGTH=Força das Ondas
+option.WATER_REFRACTION=Refração Subaquática
+option.WATER_CAUSTICS=Cáusticas no Fundo
+option.WATER_CLARITY=Transparência da Água
+option.WET_GROUND_RAIN=Chão Molhado na Chuva
+
+option.FOLIAGE_SSS=Luz nas Folhas (SSS)
+option.FOLIAGE_SSS.comment=Simula a luz do sol atravessando folhas e grama em verde-dourado.
+option.WAVING_FOLIAGE=Folhas e Grama Balançando
+option.WAVING_FOLIAGE.comment=Desligado por padrão na GT 710 para maior estabilidade de FPS.
+option.HANDHELD_LIGHT=Luz Dinâmica na Mão
+option.TORCH_WARMTH=Calor das Tochas
+option.TORCH_FLICKER=Cintilação das Tochas
+option.EMISSIVE_ORES=Minérios Brilhantes
+option.NIGHT_BRIGHTNESS=Brilho da Noite
+option.CAVE_BRIGHTNESS=Brilho Mínimo em Cavernas
+
+option.TONEMAP_MODE=Tonemapping
+value.TONEMAP_MODE.1=AgX Punchy (Cinema)
+value.TONEMAP_MODE.2=AgX Natural
+value.TONEMAP_MODE.3=ACES Filmic
+option.BLOOM_GLOW=Brilho HDR (Mini-Bloom)
+option.BLOOM_GLOW.comment=Halo suave no sol, tochas, lanternas e lava usando o buffer meia-resolução.
+option.BLOOM_STRENGTH=Força do Bloom
+option.EXPOSURE=Exposição
+option.SATURATION=Saturação
+option.VIBRANCE=Vivacidade
+option.CONTRAST=Contraste
+option.VIGNETTE=Vinheta
+option.DITHERING=Dithering Anti-Banding

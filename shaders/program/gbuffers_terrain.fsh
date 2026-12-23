@@ -1,0 +1,138 @@
+// Helios GT - Terrain Fragment Shader (Solid Early-Z path + Cutout path)
+
+#include "/lib/settings.glsl"
+#include "/lib/common.glsl"
+#include "/lib/space.glsl"
+#include "/lib/sky.glsl"
+
+uniform sampler2D gtexture;
+#ifndef TERRAIN_SOLID
+uniform float alphaTestRef;
+#endif
+uniform float wetness;
+uniform float nightVision;
+uniform float blindness;
+uniform float darknessFactor;
+uniform float frameTimeCounter;
+uniform float far;
+uniform int isEyeInWater;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+uniform ivec2 eyeBrightnessSmooth;
+uniform vec3 cameraPosition;
+uniform vec3 fogColor;
+
+#if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS)
+uniform sampler2DShadow shadowtex0;
+uniform mat4 shadowModelView;
+uniform mat4 shadowProjection;
+#endif
+
+#ifdef DIM_END
+uniform float endFlashIntensity;
+#endif
+
+#define HELIOS_USE_SHADOW_SAMPLER
+#include "/lib/lighting.glsl"
+
+in vec2 texCoord;
+in vec2 lmCoord;
+in vec3 tintColor;
+in float vanillaAO;
+in vec3 playerPos;
+in vec3 worldNormal;
+flat in int matId;
+
+#ifdef DIM_OVERWORLD
+flat in vec3 vSunDir;
+flat in vec3 vLightDir;
+flat in vec3 vDirectCol;
+flat in vec3 vZenithCol;
+flat in vec3 vHorizonCol;
+flat in vec4 vSkyParams;
+#endif
+
+/* RENDERTARGETS: 0 */
+layout(location = 0) out vec4 fragColor;
+
+void main() {
+    vec4 tex = texture(gtexture, texCoord);
+    #ifndef TERRAIN_SOLID
+    if (tex.a < alphaTestRef) discard;
+    #endif
+
+    vec3 albedoLinear = toLinear(tex.rgb * tintColor);
+    vec3 wNorm = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
+
+    // Single inversesqrt computes BOTH dist & worldDir (zero duplicate sqrt in shadow/fog!)
+    float distSq   = dot(playerPos, playerPos);
+    float invDist  = (distSq > 1e-8) ? inversesqrt(distSq) : 1.0;
+    float dist     = distSq * invDist;
+    vec3  worldDir = (distSq > 1e-8) ? (playerPos * invDist) : vec3(0.0, 0.0, -1.0);
+
+    #ifdef DIM_OVERWORLD
+        SkyTime st;
+        st.sunDir    = vSunDir;
+        st.moonDir   = -vSunDir;
+        st.lightDir  = vLightDir;
+        st.sunHeight = vSkyParams.x;
+        st.dayAmt    = vSkyParams.y;
+        st.nightAmt  = 1.0 - vSkyParams.y;
+        st.sunsetAmt = vSkyParams.z;
+        st.rainAmt   = vSkyParams.w;
+
+        float shadowVis = 1.0;
+        #ifdef TERRAIN_SOLID
+            bool allowShadowBackface = false;
+        #else
+            // Jungle leaf overdraw optimizer:
+            // - Ground/cross plants keep backface shadows (for backlit grass/flowers)
+            // - Leaf cubes ONLY sample back-facing shadows when actually looking toward the sun (for backlit SSS)!
+            //   Looking sideways/away from sun skips ~50% of all overdrawn leaf shadow fetches!
+            bool isLeaves = (matId == 10002);
+            bool isPlant  = (matId == 10003 || matId == 10004 || matId == 10006 || matId == 10007);
+            bool allowShadowBackface = isPlant || (isLeaves && dot(worldDir, st.lightDir) > 0.18);
+        #endif
+        #ifdef ENABLE_SHADOWS
+            #ifndef TERRAIN_SOLID
+                // Distant multi-layer jungle canopies (>65% shadowDistance) use fast skylight fallback -> huge jungle FPS win!
+                if (isLeaves && dist > shadowDistance * 0.65) {
+                    shadowVis = smoothstep(0.55, 0.92, lmCoord.y);
+                } else {
+                    shadowVis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, st.lightDir, gl_FragCoord.xy, lmCoord.y, allowShadowBackface, false);
+                }
+            #else
+                shadowVis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, st.lightDir, gl_FragCoord.xy, lmCoord.y, false, false);
+            #endif
+        #else
+            shadowVis = smoothstep(0.55, 0.94, lmCoord.y);
+        #endif
+
+        vec3 lit = shadeOverworldSurface(
+            albedoLinear, wNorm, playerPos, worldDir, lmCoord, vanillaAO,
+            shadowVis, matId, st.lightDir, vDirectCol, vZenithCol, vHorizonCol,
+            st.dayAmt, st.rainAmt, heldBlockLightValue, heldBlockLightValue2,
+            wetness, nightVision, frameTimeCounter
+        );
+
+        float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+        lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
+        fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+    #elif defined(DIM_NETHER)
+        vec3 lit = shadeNetherSurface(
+            albedoLinear, wNorm, playerPos, lmCoord, vanillaAO, matId,
+            toLinear(fogColor), heldBlockLightValue, heldBlockLightValue2,
+            nightVision, frameTimeCounter
+        );
+        lit = applyNetherFog(lit, dist, far, toLinear(fogColor), blindness, darknessFactor);
+        fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+    #else
+        vec3 lit = shadeEndSurface(
+            albedoLinear, wNorm, playerPos, lmCoord, vanillaAO, matId,
+            heldBlockLightValue, heldBlockLightValue2, nightVision,
+            endFlashIntensity, frameTimeCounter
+        );
+        lit = applyEndFog(lit, dist, far, endFlashIntensity, blindness, darknessFactor);
+        fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+    #endif
+}

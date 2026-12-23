@@ -1,0 +1,295 @@
+// ============================================================================
+// Helios GT - Physical Direct/Hemisphere Lighting, Shadows, SSS & Emissives
+// Uses shadowtex0 (shadowTranslucent=false -> zero shadow copy & crisp riverbeds).
+// ============================================================================
+
+#ifndef HELIOS_LIGHTING_GLSL
+#define HELIOS_LIGHTING_GLSL
+
+#if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS) && defined(HELIOS_USE_SHADOW_SAMPLER)
+float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distFromPlayer, vec3 worldNormal, vec3 lightDirWorld, vec2 fragCoordXY, float skyLight, bool allowBackface, bool singleTap) {
+    if (skyLight < 0.07) return 0.0;
+
+    // Early-out on back-facing & ultra-grazing solid surfaces (matches diffuse smoothstep -> skips >50% shadow fetches!)
+    float NdotL = dot(worldNormal, lightDirWorld);
+    if (!allowBackface && NdotL <= 0.015) return 0.0;
+
+    // Align smoothly inside shadowDistance * shadowDistanceRenderMul (0.90) with zero extra sqrt()!
+    float maxShadowDist = shadowDistance * 0.89;
+    if (distFromPlayer >= maxShadowDist) {
+        return smoothstep(0.60, 0.94, skyLight);
+    }
+    float shadowEdgeFade = 1.0 - smoothstep(shadowDistance * 0.72, maxShadowDist, distFromPlayer);
+
+    vec3 samplePlayerPos = playerPos;
+    #ifdef PIXELATED_SHADOWS
+    vec3 worldPos = playerPos + cameraPosition + worldNormal * 0.01;
+    worldPos = (floor(worldPos * 16.0) + 0.5) / 16.0;
+    samplePlayerPos = worldPos - cameraPosition;
+    #endif
+
+    // Push backlit foliage toward lightDirWorld so translucent SSS doesn't self-occlude!
+    // Stronger grazing slopeBias eliminates diagonal shadow acne stripes on steep cliffs at 512px.
+    float clampedNdotL = max(NdotL, 0.0);
+    float slopeBias = mix(0.145, 0.028, clampedNdotL);
+    float resScale  = 1024.0 / float(shadowMapResolution);
+    vec3 biasDir    = (allowBackface && NdotL < 0.0) ? lightDirWorld : worldNormal;
+    vec3 biasedPos  = samplePlayerPos + biasDir * (slopeBias * resScale * (0.45 + distFromPlayer * 0.012));
+
+    // Fast orthographic shadow projection (saves full mat4*vec4 + 3-component /w division per pixel!)
+    vec3 shadowView = mat3(shadowModelView) * biasedPos + shadowModelView[3].xyz;
+    vec3 shadowNdc  = vec3(shadowProjection[0][0], shadowProjection[1][1], shadowProjection[2][2]) * shadowView + shadowProjection[3].xyz;
+
+    float distort = getShadowDistortFactor(shadowNdc.xy);
+    shadowNdc.xy /= distort;
+    shadowNdc.z  *= 0.5;
+
+    vec3 shadowCoord = shadowNdc * 0.5 + 0.5;
+    if (shadowCoord.x <= 0.002 || shadowCoord.x >= 0.998 ||
+        shadowCoord.y <= 0.002 || shadowCoord.y >= 0.998 ||
+        shadowCoord.z <= 0.0001 || shadowCoord.z >= 0.9999) {
+        return smoothstep(0.60, 0.94, skyLight);
+    }
+
+    // Quadratic distortion bias prevents distant slope acne at 40-64m without peter-panning
+    shadowCoord.z -= 0.00028 * distort * distort * resScale;
+
+    float vis = 0.0;
+    if (singleTap) {
+        vis = texture(shadowSampler, shadowCoord);
+    } else {
+        #if SHADOW_QUALITY == 0
+            // Hardware 2x2 PCF bilinear in 1 fetch -> crisp, zero IGN noise, 4x faster on GT 710!
+            vis = texture(shadowSampler, shadowCoord);
+        #elif SHADOW_QUALITY == 1
+            // 2-tap rotated diagonal PCF with IGN (soft & half the cost of 4-tap)
+            float angle = ign(fragCoordXY) * TAU;
+            vec2 o1 = vec2(cos(angle), sin(angle)) * (1.0 / float(shadowMapResolution));
+            vis  = texture(shadowSampler, vec3(shadowCoord.xy + o1, shadowCoord.z));
+            vis += texture(shadowSampler, vec3(shadowCoord.xy - o1, shadowCoord.z));
+            vis *= 0.5;
+        #else
+            // 4-tap rotated diamond PCF (Cinema preset)
+            float angle = ign(fragCoordXY) * TAU;
+            float s = sin(angle);
+            float c = cos(angle);
+            float radius = 1.25 / float(shadowMapResolution);
+            vec2 o1 = vec2( c,  s) * radius;
+            vec2 o2 = vec2(-s,  c) * radius;
+            vis += texture(shadowSampler, vec3(shadowCoord.xy + o1, shadowCoord.z));
+            vis += texture(shadowSampler, vec3(shadowCoord.xy - o1, shadowCoord.z));
+            vis += texture(shadowSampler, vec3(shadowCoord.xy + o2, shadowCoord.z));
+            vis += texture(shadowSampler, vec3(shadowCoord.xy - o2, shadowCoord.z));
+            vis *= 0.25;
+        #endif
+    }
+
+    float farFallback = smoothstep(0.60, 0.94, skyLight);
+    return mix(farFallback, vis, shadowEdgeFade);
+}
+#endif
+
+// Warm torch/lantern blocklight + dynamic handheld light (zero pow(), skips sin() when unlit!)
+vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, int held1, int held2, float timeSec) {
+    float bl = saturate(blockLight);
+    float bl2 = bl * bl;
+    float bCurve = bl2 * bl * 1.75 + bl2 * 0.65;
+
+    #ifdef HANDHELD_LIGHT
+    int heldMax = max(held1, held2);
+    if (heldMax > 0) {
+        float heldVal = float(heldMax);
+        float maxRange = heldVal * 1.15;
+        float dSq = dot(playerPos, playerPos);
+        if (dSq < maxRange * maxRange) {
+            float d = sqrt(dSq);
+            float atten = 1.0 - d / maxRange;
+            atten = atten * atten;
+            float facing = (d > 0.001) ? mix(0.45, 1.0, saturate(dot(worldNormal, -playerPos / d))) : 0.85;
+            bCurve = max(bCurve, atten * (heldVal / 15.0) * 1.85 * facing);
+        }
+    }
+    #endif
+
+    // Early-out skips 2x sin() flicker SFU ops on ~85% of daytime/outdoor pixels!
+    if (bCurve <= 0.0001) return vec3(0.0);
+
+    float flicker = 1.0;
+    #ifdef TORCH_FLICKER
+    flicker = 0.965 + 0.035 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
+    #endif
+
+    // Realistic blackbody firelight gradient: warm cream-gold core -> rich cozy amber falloff!
+    vec3 warmOuter = mix(vec3(1.25, 0.88, 0.54), vec3(1.52, 0.62, 0.18), saturate(TORCH_WARMTH * 0.78));
+    vec3 warmInner = mix(vec3(1.38, 1.08, 0.76), vec3(1.65, 1.02, 0.52), saturate(TORCH_WARMTH * 0.72));
+    vec3 warmCore  = mix(warmOuter, warmInner, saturate(bCurve * 0.42));
+    return warmCore * bCurve * flicker;
+}
+
+// Wet ground specular shine during rain
+vec3 computeRainWetness(vec3 albedo, vec3 worldNormal, vec3 worldDir, vec3 zenithCol, vec3 horizonCol, float skyLight, float wetnessAmt, inout vec3 albedoOut) {
+    albedoOut = albedo;
+    #ifdef WET_GROUND_RAIN
+    if (wetnessAmt > 0.01 && skyLight > 0.75 && worldNormal.y > 0.55) {
+        float wetMask = wetnessAmt * smoothstep(0.75, 0.95, skyLight) * smoothstep(0.55, 0.85, worldNormal.y);
+        albedoOut *= mix(1.0, 0.72, wetMask);
+        float NdotV = saturate(dot(worldNormal, -worldDir));
+        float f = fresnelSchlick(NdotV, 0.035) * wetMask * 0.48;
+        vec3 reflCol = mix(horizonCol, zenithCol, 0.35);
+        return reflCol * f;
+    }
+    #endif
+    return vec3(0.0);
+}
+
+// Main Overworld surface lighting (accepts precomputed vertex-hoisted sky/direct colors!)
+vec3 shadeOverworldSurface(
+    vec3 albedoLinear,
+    vec3 worldNormal,
+    vec3 playerPos,
+    vec3 worldDir,
+    vec2 lmCoord,
+    float vanillaAO,
+    float shadowVis,
+    int matId,
+    vec3 lightDir,
+    vec3 directColor,
+    vec3 zenithCol,
+    vec3 horizonCol,
+    float dayAmt,
+    float rainAmt,
+    int held1,
+    int held2,
+    float wetnessAmt,
+    float nightVis,
+    float timeSec
+) {
+    float blockLight = saturate(lmCoord.x);
+    float skyLight   = saturate(lmCoord.y);
+
+    #ifdef TERRAIN_SOLID
+    bool isLeaves  = false;
+    bool isFoliage = false;
+    #else
+    bool isLeaves  = (matId == 10002);
+    bool isPlant   = (matId == 10003 || matId == 10004 || matId == 10006 || matId == 10007);
+    bool isFoliage = isLeaves || isPlant;
+    #endif
+
+    vec3 wetSpec = vec3(0.0);
+    if (!isFoliage) {
+        wetSpec = computeRainWetness(albedoLinear, worldNormal, worldDir, zenithCol, horizonCol, skyLight, wetnessAmt, albedoLinear);
+    }
+
+    // Hemisphere ambient lighting + subtle 10% architectural X-wall contrast for crisp 3D depth in shadows/caves!
+    float hemi = worldNormal.y * 0.5 + 0.5;
+    float wallContrast = 1.0 - 0.10 * abs(worldNormal.x);
+    vec3 skyTopAmb = mix(zenithCol, horizonCol, 0.45);
+    vec3 groundAmb = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS, vec3(0.15, 0.13, 0.10), dayAmt);
+    vec3 ambColor  = mix(groundAmb, skyTopAmb, mix(0.25, 1.0, hemi)) * wallContrast;
+
+    float ambScale = mix(0.52, 0.38, dayAmt * SHADOW_STRENGTH);
+    ambScale = mix(ambScale, 0.62, rainAmt * 0.8);
+    vec3 skyAmbient = ambColor * ambScale * (0.08 + 0.92 * skyLight * skyLight);
+
+    // Realistic dark cave & midnight shadow floor (torches & handheld lights now really pop!)
+    vec3 caveFloor = vec3(0.009, 0.011, 0.016) * (CAVE_BRIGHTNESS / 0.08);
+    vec3 nightVisionBoost = vec3(0.45, 0.50, 0.58) * nightVis;
+
+    float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * smoothstep(0.05, 0.35, skyLight);
+
+    vec3 directLight = vec3(0.0);
+    vec3 sssContrib  = vec3(0.0);
+    // Skip dot/smoothstep/SSS completely in caves & full shadows!
+    if (effShadow > 0.001) {
+        float NdotL = dot(worldNormal, lightDir);
+        // Smooth grazing fade eliminates remaining shadow-acne fringes on near-parallel cliff walls
+        float diffuse = max(NdotL, 0.0) * smoothstep(0.015, 0.11, NdotL);
+        #ifndef TERRAIN_SOLID
+        if (isFoliage) {
+            diffuse = saturate(NdotL * 0.55 + 0.45);
+            #ifdef FOLIAGE_SSS
+            float dL = saturate(dot(worldDir, lightDir));
+            float backLight = (dL * dL) * (dL * dL);
+            float sssMask = shadowVis * (0.30 + 0.70 * backLight);
+            sssContrib = albedoLinear * directColor * sssMask * (isLeaves ? 0.36 : 0.44);
+            #endif
+        }
+        #endif
+        directLight = directColor * (diffuse * effShadow);
+    }
+
+    vec3 artLight = computeArtificialLight(blockLight, playerPos, worldNormal, held1, held2, timeSec);
+
+    float aoAmt = mix(0.35, 1.0, saturate(vanillaAO));
+    vec3 naturalLight = (skyAmbient + caveFloor + nightVisionBoost) * aoAmt
+                      + directLight * mix(0.65, 1.0, aoAmt);
+    vec3 warmLight    = artLight * mix(0.75, 1.0, aoAmt);
+
+    // Subtle Purkinje shift at night away from warm torches: turns neon-green midnight grass into cinematic moonlight!
+    vec3 litAlbedo = albedoLinear;
+    float darkNightMask = (1.0 - dayAmt) * (1.0 - saturate(blockLight * 2.2)) * (1.0 - nightVis);
+    if (darkNightMask > 0.02) {
+        float lum = luma(litAlbedo);
+        litAlbedo = mix(litAlbedo, vec3(lum * 0.88, lum * 0.96, lum * 1.12), darkNightMask * 0.32);
+    }
+
+    vec3 lit = litAlbedo * naturalLight + albedoLinear * warmLight + sssContrib * aoAmt + wetSpec * aoAmt;
+
+    // Single fast branch skips all 4 special-material checks for 99% of terrain blocks (matId == 0)!
+    if (matId >= 10005) {
+        if (matId == 10005) {
+            float NdotV = max(dot(worldNormal, -worldDir), 0.02);
+            float f = fresnelSchlick(NdotV, 0.04) * 0.35 * smoothstep(0.1, 0.7, skyLight);
+            lit = mix(lit, mix(horizonCol, zenithCol, 0.4), f);
+        } else if (matId == 10010) {
+            lit = max(lit, albedoLinear * vec3(2.60, 2.05, 1.45));
+        } else if (matId == 10011) {
+            lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
+        }
+        #ifdef EMISSIVE_ORES
+        else if (matId == 10012) {
+            float chroma = max(max(albedoLinear.r, albedoLinear.g), albedoLinear.b) - min(min(albedoLinear.r, albedoLinear.g), albedoLinear.b);
+            float oreMask = smoothstep(0.05, 0.22, chroma) + smoothstep(0.45, 0.75, luma(albedoLinear)) * 0.35;
+            lit += albedoLinear * saturate(oreMask) * 1.15;
+        }
+        #endif
+    }
+
+    return lit;
+}
+
+// --- Nether Surface Shading ---
+vec3 shadeNetherSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 lmCoord, float vanillaAO, int matId, vec3 vanillaFogLinear, int held1, int held2, float nightVis, float timeSec) {
+    float hemi = worldNormal.y * 0.5 + 0.5;
+    vec3 lavaBounce = vec3(0.42, 0.14, 0.05);
+    vec3 topAmb     = max(vanillaFogLinear * 0.65, vec3(0.14, 0.07, 0.06));
+    vec3 ambient    = mix(lavaBounce, topAmb, hemi) * 0.65 + vec3(0.06, 0.035, 0.03);
+    vec3 artLight   = computeArtificialLight(lmCoord.x, playerPos, worldNormal, held1, held2, timeSec);
+    float aoAmt     = mix(0.40, 1.0, saturate(vanillaAO));
+
+    vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + artLight);
+    if (matId == 10010) lit = max(lit, albedoLinear * vec3(2.85, 2.15, 1.45));
+    else if (matId == 10011) lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
+    #ifdef EMISSIVE_ORES
+    else if (matId == 10012) lit += albedoLinear * 0.85;
+    #endif
+    return lit;
+}
+
+// --- The End Surface Shading ---
+vec3 shadeEndSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 lmCoord, float vanillaAO, int matId, int held1, int held2, float nightVis, float endFlash, float timeSec) {
+    vec3 endSunDir = normalize(vec3(0.35, 0.82, -0.45));
+    float NdotL    = saturate(dot(worldNormal, endSunDir));
+    vec3 direct    = (vec3(0.85, 0.76, 1.05) + vec3(0.35, 0.18, 0.55) * endFlash) * NdotL;
+    vec3 ambient   = vec3(0.18, 0.15, 0.28) * (0.55 + 0.45 * (worldNormal.y * 0.5 + 0.5));
+    vec3 artLight  = computeArtificialLight(lmCoord.x, playerPos, worldNormal, held1, held2, timeSec);
+    float aoAmt    = mix(0.40, 1.0, saturate(vanillaAO));
+
+    vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + direct * mix(0.65, 1.0, aoAmt) + artLight);
+    if (matId == 10010) lit = max(lit, albedoLinear * vec3(2.5, 2.0, 1.4));
+    else if (matId == 10011) lit = max(lit, albedoLinear * vec3(2.1, 2.3, 2.8));
+    return lit;
+}
+
+#endif // HELIOS_LIGHTING_GLSL

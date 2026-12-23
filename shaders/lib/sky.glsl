@@ -1,0 +1,379 @@
+// ============================================================================
+// Helios GT - Physically Inspired Sky, Sun, Moon, Stars, 2D Lit Clouds & Fog
+// Zero volumetric loops; aligned 100% with shadowLightPosition at sunHeight=0.
+// ============================================================================
+
+#ifndef HELIOS_SKY_GLSL
+#define HELIOS_SKY_GLSL
+
+struct SkyTime {
+    vec3  sunDir;
+    vec3  moonDir;
+    vec3  lightDir;
+    float sunHeight;
+    float dayAmt;
+    float nightAmt;
+    float sunsetAmt;
+    float rainAmt;
+};
+
+SkyTime computeSkyTime(vec3 sunPosView, vec3 moonPosView, vec3 shadowLightPosView, mat4 mvInv, float rain) {
+    SkyTime st;
+    mat3 rotInv  = mat3(mvInv);
+    st.sunDir    = safeNormalize(rotInv * sunPosView, vec3(0.0, 1.0, 0.0));
+    // Sun & moon are exact opposites in Minecraft -> saves 1 mat3*vec3 + inversesqrt per vertex!
+    st.moonDir   = -st.sunDir;
+    // Matches Iris shadowModelView switch exactly at sunHeight == 0.0!
+    st.lightDir  = safeNormalize(rotInv * shadowLightPosView, st.sunDir);
+    st.sunHeight = st.sunDir.y;
+    st.rainAmt   = saturate(rain);
+
+    st.dayAmt    = smoothstep(-0.06, 0.22, st.sunHeight);
+    st.nightAmt  = smoothstep(0.06, -0.18, st.sunHeight);
+    st.sunsetAmt = saturate(1.0 - abs(st.sunHeight - 0.04) * 4.4) * (1.0 - st.rainAmt * 0.72);
+    return st;
+}
+
+vec3 getSunLightColor(SkyTime st) {
+    vec3 noonCol   = vec3(3.15, 2.78, 2.24);
+    vec3 sunsetCol = vec3(3.45, 1.40, 0.48);
+    vec3 rainCol   = vec3(0.72, 0.80, 0.92);
+    vec3 col = mix(noonCol, sunsetCol, st.sunsetAmt);
+    col = mix(col, rainCol, st.rainAmt * 0.78);
+    // Exact zero at sunHeight == 0.0 -> zero 180-deg twilight shadow pop!
+    float fade = smoothstep(0.0, 0.11, st.sunHeight);
+    return col * fade;
+}
+
+vec3 getMoonLightColor(SkyTime st) {
+    // Realistic silver-blue moonlight (~4.5x darker than daytime so midnight actually feels like midnight!)
+    vec3 moonCol = vec3(0.055, 0.085, 0.165) * NIGHT_BRIGHTNESS;
+    moonCol = mix(moonCol, vec3(0.032, 0.042, 0.065) * NIGHT_BRIGHTNESS, st.rainAmt * 0.65);
+    float fade = smoothstep(0.0, -0.11, st.sunHeight);
+    return moonCol * fade;
+}
+
+vec3 getZenithColor(SkyTime st) {
+    vec3 dayZen    = vec3(0.082, 0.282, 0.815);
+    vec3 sunsetZen = vec3(0.062, 0.102, 0.315);
+    vec3 nightZen  = vec3(0.0018, 0.0038, 0.0115) * NIGHT_BRIGHTNESS;
+    vec3 rainZen   = vec3(0.140, 0.175, 0.235) * mix(1.0, 0.06 * NIGHT_BRIGHTNESS, st.nightAmt);
+
+    vec3 c = mix(nightZen, dayZen, st.dayAmt);
+    c = mix(c, sunsetZen, st.sunsetAmt * 0.78);
+    c = mix(c, rainZen, st.rainAmt * 0.82);
+    return c;
+}
+
+vec3 getHorizonColor(SkyTime st) {
+    vec3 dayHor    = vec3(0.465, 0.725, 0.990);
+    vec3 sunsetHor = vec3(1.180, 0.440, 0.155);
+    vec3 nightHor  = vec3(0.0055, 0.0110, 0.0265) * NIGHT_BRIGHTNESS;
+    vec3 rainHor   = vec3(0.260, 0.305, 0.365) * mix(1.0, 0.07 * NIGHT_BRIGHTNESS, st.nightAmt);
+
+    vec3 c = mix(nightHor, dayHor, st.dayAmt);
+    c = mix(c, sunsetHor, st.sunsetAmt * 0.92);
+    c = mix(c, rainHor, st.rainAmt * 0.82);
+    return c;
+}
+
+// Compute frame-constant 2D cloud lit & shadow colors (hoisted in deferred.vsh!)
+void getCloudColors(SkyTime st, out vec3 cLit, out vec3 cDark) {
+    vec3 litDay    = vec3(1.24, 1.20, 1.13);
+    vec3 darkDay   = vec3(0.42, 0.52, 0.70);
+    vec3 litSunset = vec3(1.92, 0.80, 0.36);
+    vec3 darkSunset= vec3(0.22, 0.17, 0.34);
+    vec3 litNight  = vec3(0.014, 0.022, 0.044) * NIGHT_BRIGHTNESS;
+    vec3 darkNight = vec3(0.003, 0.006, 0.014) * NIGHT_BRIGHTNESS;
+    vec3 litRain   = vec3(0.24, 0.27, 0.32) * mix(1.0, 0.08 * NIGHT_BRIGHTNESS, st.nightAmt);
+    vec3 darkRain  = vec3(0.11, 0.13, 0.17) * mix(1.0, 0.08 * NIGHT_BRIGHTNESS, st.nightAmt);
+
+    cLit  = mix(litNight, litDay, st.dayAmt);
+    cDark = mix(darkNight, darkDay, st.dayAmt);
+    cLit  = mix(cLit,  litSunset,  st.sunsetAmt * 0.90);
+    cDark = mix(cDark, darkSunset, st.sunsetAmt * 0.85);
+    cLit  = mix(cLit,  litRain,    st.rainAmt * 0.85) * CLOUD_BRIGHTNESS;
+    cDark = mix(cDark, darkRain,   st.rainAmt * 0.85) * CLOUD_BRIGHTNESS;
+}
+
+vec3 getUnderwaterFogColor(SkyTime st, float nightVis) {
+    vec3 uwCol = mix(vec3(0.022, 0.145, 0.230), vec3(0.065, 0.310, 0.435), st.dayAmt);
+    return uwCol * (1.0 + 0.65 * nightVis);
+}
+
+// Fast 2D stars projected onto upper hemisphere
+vec3 computeStars(vec3 worldDir, SkyTime st, float timeSec) {
+    float vis = st.nightAmt * (1.0 - st.rainAmt) * STARS_STRENGTH;
+    if (vis < 0.02 || worldDir.y < 0.02) return vec3(0.0);
+
+    vec2 p = worldDir.xz / (worldDir.y + 0.24) * 105.0;
+    vec2 cell = floor(p);
+    vec2 f = fract(p) - 0.5;
+
+    float h = hash12(cell);
+    if (h < 0.968) return vec3(0.0);
+
+    vec2 jitter = vec2(hash12(cell + 13.7), hash12(cell + 47.3)) - 0.5;
+    float d = length(f - jitter * 0.55);
+    float star = smoothstep(0.16, 0.02, d);
+    float twinkle = 0.72 + 0.28 * sin(timeSec * (1.8 + fract(h * 73.1) * 3.0) + h * 62.8);
+    float horizonFade = smoothstep(0.02, 0.22, worldDir.y);
+
+    vec3 starTint = mix(vec3(0.76, 0.87, 1.0), vec3(1.0, 0.92, 0.76), fract(h * 191.7));
+    float brightness = mix(0.55, 2.8, pow3((h - 0.968) / 0.032));
+    return starTint * star * twinkle * horizonFade * vis * brightness;
+}
+
+// Directional-lit fluffy 2D FBM clouds (pre-hoisted cLit/cDark + powder rim + horizon melt!)
+vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 horizonCol, vec3 camPos, float timeSec) {
+    if (worldDir.y <= 0.015) return vec4(0.0);
+
+    float planeDist = 175.0 / (worldDir.y + 0.075);
+    vec2 wind = vec2(timeSec * 0.0024, timeSec * 0.0009);
+    vec2 uv = camPos.xz * 0.00050 + worldDir.xz * planeDist * 0.00072 + wind;
+
+    float baseNoise = fbm3(uv * 2.15);
+    float coverage  = clamp(CLOUD_COVERAGE + st.rainAmt * 0.24, 0.15, 0.88);
+    float density   = smoothstep(1.0 - coverage, 1.0 - coverage * 0.34, baseNoise);
+    if (density <= 0.002) return vec4(0.0);
+
+    vec2 lightStep = st.lightDir.xz * 0.055;
+    float litNoise = fbm2((uv + lightStep) * 2.15);
+    float selfShadow = saturate(1.0 - (litNoise - baseNoise) * 3.6);
+
+    float sunCos = saturate(dot(worldDir, st.sunDir));
+    float sc2 = sunCos * sunCos;
+    float sc4 = sc2 * sc2;
+    float silverLining = (sc4 * sc4 * sc2) * (1.0 - density * 0.62) * (1.0 - st.rainAmt * 0.85) * st.dayAmt;
+
+    // Soft puffy multi-scattering powder edge glow (zero extra octaves!)
+    float fluffRim = (1.0 - density * 0.65) * 0.16 * (1.0 - st.rainAmt * 0.6);
+    vec3 cloudCol = mix(cDark, cLit, saturate(mix(0.28, 1.0, selfShadow) + fluffRim));
+    cloudCol += mix(vec3(1.35, 0.98, 0.62), vec3(2.10, 0.86, 0.35), st.sunsetAmt) * silverLining * 0.98;
+
+    // Smooth atmospheric melt into distant horizon
+    float horBlend = pow3(1.0 - saturate(worldDir.y)) * 0.52;
+    cloudCol = mix(cloudCol, horizonCol, horBlend);
+
+    float horizonFade = smoothstep(0.015, 0.19, worldDir.y);
+    float alpha = saturate(density * 0.88) * horizonFade;
+    return vec4(cloudCol, alpha);
+}
+
+// Complete Overworld Sky (accepts vertex-hoisted zenith, horizon & cloud colors!)
+vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, vec3 cloudLit, vec3 cloudDark, vec3 camPos, float timeSec, bool includeCelestial, bool includeClouds) {
+    float up = saturate(worldDir.y);
+    float horizonFactor = pow3(1.0 - up);
+
+    vec3 sky = mix(zenith, horizon, horizonFactor);
+
+    if (worldDir.y < 0.0) {
+        sky = mix(horizon, horizon * 0.38, saturate(-worldDir.y * 3.5));
+    }
+
+    // Mie forward scattering around the sun ("solzao estralando" glow, zero pow() SFU ops!)
+    float sunCos = dot(worldDir, st.sunDir);
+    float sunVis = smoothstep(-0.08, 0.06, st.sunHeight) * (1.0 - st.rainAmt * 0.82);
+    if (sunVis > 0.001) {
+        float sc  = saturate(sunCos);
+        float sc2 = sc * sc;
+        float sc4 = sc2 * sc2;
+        float sc8 = sc4 * sc4;
+        float sc16 = sc8 * sc8;
+        float mieWide  = (sc4 * sc) * 0.42;
+        float mieTight = (sc16 * sc16 * sc8 * sc2) * 1.15;
+        vec3 mieCol = mix(vec3(1.35, 0.92, 0.54), vec3(2.15, 0.72, 0.24), st.sunsetAmt);
+        float sunSideHor = (sc2 * sqrt(sc)) * horizonFactor * st.sunsetAmt * 0.95;
+        sky += mieCol * (mieWide + mieTight + sunSideHor) * sunVis;
+    }
+
+    // Subtle realistic moon halo (zero pow() SFU ops!)
+    float moonCos = dot(worldDir, st.moonDir);
+    float moonVis = smoothstep(0.06, -0.08, st.sunHeight) * (1.0 - st.rainAmt * 0.80);
+    if (moonVis > 0.001) {
+        float mc  = saturate(moonCos);
+        float mc2 = mc * mc;
+        float mc4 = mc2 * mc2;
+        float mc8 = mc4 * mc4;
+        float mc16 = mc8 * mc8;
+        float moonHalo = (mc16 * mc16 * mc4) * 0.055;
+        sky += vec3(0.24, 0.38, 0.72) * moonHalo * moonVis;
+    }
+
+    if (includeCelestial) {
+        sky += computeStars(worldDir, st, timeSec);
+
+        // HDR Sun Disc (blooms & tonemaps into warm white-gold core in AgX)
+        if (sunVis > 0.01 && worldDir.y > -0.04) {
+            float sunDisc = smoothstep(0.9985, 0.99935, sunCos);
+            vec3 sunDiscCol = mix(vec3(14.0, 11.2, 7.6), vec3(15.0, 6.2, 2.2), st.sunsetAmt);
+            sky += sunDiscCol * sunDisc * sunVis * smoothstep(-0.04, 0.02, worldDir.y);
+        }
+
+        // Moon Disc with subtle procedural maria
+        if (moonVis > 0.01 && worldDir.y > -0.04) {
+            float moonDisc = smoothstep(0.9989, 0.99945, moonCos);
+            if (moonDisc > 0.001) {
+                float maria = 0.80 + 0.20 * noise2D(worldDir.xy * 85.0 + worldDir.zz * 35.0);
+                sky += vec3(1.9, 2.1, 2.5) * maria * moonDisc * moonVis * smoothstep(-0.04, 0.02, worldDir.y);
+            }
+        }
+    }
+
+    #if CLOUD_STYLE == 1
+    if (includeClouds) {
+        vec4 clouds = computeClouds2D(worldDir, st, cloudLit, cloudDark, horizon, camPos, timeSec);
+        sky = mix(sky, clouds.rgb, clouds.a);
+    }
+    #endif
+
+    return max(sky, vec3(0.0));
+}
+
+// Atmospheric aerial perspective + chunk border fog (accepts precomputed dist -> zero extra sqrt!)
+vec3 applyOverworldFog(
+    vec3 color,
+    vec3 playerPos,
+    float dist,
+    vec3 worldDir,
+    SkyTime st,
+    vec3 horizonCol,
+    float farPlane,
+    int eyeInWater,
+    float eyeSkySmooth,
+    float nightVis,
+    float blindnessAmt,
+    float darknessAmt
+) {
+    float darkEffect = max(blindnessAmt, darknessAmt);
+
+    // Fast early-out for nearby outdoor/cave terrain (< 16m): skips exp/fog completely!
+    if (eyeInWater == 0 && darkEffect < 0.001 && dist <= 16.0 && dist < farPlane * 0.70) {
+        return color;
+    }
+
+    if (eyeInWater == 1) {
+        float eyeSky = smoothstep(0.02, 0.35, eyeSkySmooth);
+        vec3 caveUw = vec3(0.005, 0.012, 0.020) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.18, 0.32, 0.42) * nightVis;
+        vec3 uwCol = mix(caveUw, getUnderwaterFogColor(st, nightVis), eyeSky);
+        float uwFog = 1.0 - exp(-dist * 0.062);
+        vec3 res = mix(color, uwCol, saturate(uwFog));
+        if (darkEffect > 0.001) {
+            res = mix(res, vec3(0.004, 0.004, 0.008), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
+        }
+        return res;
+    }
+    if (eyeInWater == 2) {
+        float lavaFog = 1.0 - exp(-dist * 0.85);
+        return mix(color, vec3(1.1, 0.26, 0.04), saturate(lavaFog));
+    }
+    if (eyeInWater == 3) {
+        float snowFog = 1.0 - exp(-dist * 0.65);
+        return mix(color, vec3(0.65, 0.72, 0.82), saturate(snowFog));
+    }
+
+    // In deep caves (eyeSky == 0), skip ALL outdoor solar Mie fog math!
+    vec3 caveFog = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
+    float eyeSky = smoothstep(0.02, 0.35, eyeSkySmooth);
+    vec3 fogCol  = caveFog;
+
+    if (eyeSky > 0.001) {
+        vec3 outdoorFog = horizonCol;
+        float sunVis = smoothstep(-0.06, 0.10, st.sunHeight) * (1.0 - st.rainAmt * 0.82);
+        if (sunVis > 0.001) {
+            float sunCos = saturate(dot(worldDir, st.sunDir));
+            vec3 scatterCol = mix(vec3(1.15, 0.82, 0.48), vec3(1.90, 0.66, 0.22), st.sunsetAmt);
+            float s2 = sunCos * sunCos;
+            float s4 = s2 * s2;
+            float mieHor = s4 * sunCos * 0.24 + (s4 * s4 * s4) * 0.38 + s2 * st.sunsetAmt * 0.55;
+            outdoorFog += scatterCol * mieHor * sunVis;
+        }
+        fogCol = mix(caveFog, outdoorFog, eyeSky);
+    }
+
+    float fogAmt = 0.0;
+
+    #ifdef ATMOSPHERIC_FOG
+    // Zero-exp rational approximations: matches exp() fog cleanly without SFU stalls!
+    float heightFactor = 1.0 / (1.0 + max(playerPos.y + 8.0, 0.0) * 0.018);
+    float fogDist = max(dist - 16.0, 0.0); // keep nearby cliffs & trees crisp and contrasty!
+    float density = (0.00145 + st.sunsetAmt * 0.0018 + st.rainAmt * 0.0055) * FOG_DENSITY;
+    float fx = fogDist * density * mix(0.65, 1.30, heightFactor);
+    float aerial = 1.0 - 1.0 / (1.0 + fx + 0.55 * fx * fx);
+    fogAmt = max(fogAmt, aerial * mix(0.32, 0.64, eyeSky));
+    #endif
+
+    #ifdef BORDER_FOG
+    float border = smoothstep(farPlane * 0.70, farPlane * 0.98, dist);
+    fogAmt = max(fogAmt, border);
+    #endif
+
+    vec3 result = mix(color, fogCol, saturate(fogAmt));
+
+    // Apply Blindness / Warden Darkness AFTER atmospheric fog so it can never be overwritten!
+    if (darkEffect > 0.001) {
+        float dFog = smoothstep(2.0, 12.0, dist) * darkEffect;
+        result = mix(result, vec3(0.004, 0.004, 0.008), saturate(dFog));
+    }
+
+    return result;
+}
+
+// --- Nether Sky & Fog ---
+vec3 computeNetherSky(vec3 worldDir, vec3 vanillaFogLinear) {
+    float h = saturate(worldDir.y * 0.5 + 0.5);
+    vec3 lowCol  = max(vanillaFogLinear * 1.15, vec3(0.18, 0.045, 0.02));
+    vec3 highCol = max(vanillaFogLinear * 0.55, vec3(0.06, 0.018, 0.012));
+    return mix(lowCol, highCol, h);
+}
+
+vec3 applyNetherFog(vec3 color, float dist, float farPlane, vec3 vanillaFogLinear, float blindnessAmt, float darknessAmt) {
+    vec3 nFog = max(vanillaFogLinear * 1.05, vec3(0.14, 0.035, 0.018));
+    float d = 1.0 - exp(-dist * 0.011 * FOG_DENSITY);
+    float border = smoothstep(farPlane * 0.60, farPlane * 0.98, dist);
+    vec3 result = mix(color, nFog, saturate(max(d * 0.85, border)));
+    float darkEffect = max(blindnessAmt, darknessAmt);
+    if (darkEffect > 0.001) {
+        result = mix(result, vec3(0.004, 0.002, 0.002), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
+    }
+    return result;
+}
+
+// --- The End Sky & Fog (with MC 1.21.9+ / 26.4 endFlashIntensity & asymmetric stars) ---
+vec3 computeEndSky(vec3 worldDir, float timeSec, float endFlash) {
+    float up = abs(worldDir.y);
+    float hemiSeed = step(0.0, worldDir.y) * 37.0;
+    vec3 baseSpace = mix(vec3(0.032, 0.016, 0.065), vec3(0.007, 0.005, 0.018), smoothstep(0.0, 0.75, up));
+
+    vec2 nebUV = worldDir.xz / (up + 0.45) * 1.6 + vec2(timeSec * 0.003 + hemiSeed * 0.1, -timeSec * 0.002);
+    float neb = fbm3(nebUV);
+    float band = exp(-abs(worldDir.y - 0.12 * sin(worldDir.x * 2.5)) * 4.5);
+    vec3 nebCol = mix(vec3(0.14, 0.04, 0.24), vec3(0.04, 0.14, 0.22), fbm3(nebUV * 1.7 + 4.0));
+    baseSpace += nebCol * smoothstep(0.40, 0.85, neb) * band * 0.55;
+
+    vec2 sp = worldDir.xz / (up + 0.35) * 95.0 + vec2(hemiSeed, hemiSeed * 0.7);
+    vec2 cell = floor(sp);
+    float h = hash12(cell);
+    if (h > 0.972) {
+        float d = length(fract(sp) - 0.5);
+        float s = smoothstep(0.18, 0.02, d) * (0.65 + 0.35 * sin(timeSec * 2.0 + h * 50.0));
+        baseSpace += vec3(0.85, 0.78, 1.0) * s * 1.4;
+    }
+
+    baseSpace += vec3(0.28, 0.12, 0.42) * endFlash;
+    return baseSpace;
+}
+
+vec3 applyEndFog(vec3 color, float dist, float farPlane, float endFlash, float blindnessAmt, float darknessAmt) {
+    vec3 eFog = vec3(0.028, 0.015, 0.055) + vec3(0.12, 0.05, 0.20) * endFlash;
+    float d = 1.0 - exp(-dist * 0.0055 * FOG_DENSITY);
+    float border = smoothstep(farPlane * 0.68, farPlane * 0.98, dist);
+    vec3 result = mix(color, eFog, saturate(max(d * 0.75, border)));
+    float darkEffect = max(blindnessAmt, darknessAmt);
+    if (darkEffect > 0.001) {
+        result = mix(result, vec3(0.004, 0.002, 0.008), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
+    }
+    return result;
+}
+
+#endif // HELIOS_SKY_GLSL
