@@ -5,6 +5,20 @@
 #include "/lib/common.glsl"
 #include "/lib/sky.glsl"
 
+#ifdef HELIOS_VERTEX_LIGHT
+#if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
+#define HELIOS_USE_SHADOW_SAMPLER
+#define HELIOS_SHADOW_VERTEX
+uniform mat4 shadowModelView;
+uniform mat4 shadowProjection;
+out vec3 vShadowNdc;
+#endif
+#include "/lib/lighting.glsl"
+uniform float nightVision;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+#endif
+
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
 
@@ -22,7 +36,11 @@ out vec2 lmCoord;
 out vec3 tintColor;
 out float vanillaAO;
 out vec3 playerPos;
+#ifdef HELIOS_VERTEX_LIGHT
+flat out vec3 worldNormal;
+#else
 out vec3 worldNormal;
+#endif
 flat out int matId;
 
 #ifdef HELIOS_VERTEX_LIGHT
@@ -88,29 +106,40 @@ void main() {
     // Terrain chunks are axis-aligned (only translated): gl_Normal is already world-space!
     // Eliminates 2x mat3*vec3 + 2x inversesqrt on millions of jungle leaf vertices per frame!
     playerPos   = pPos;
-    worldNormal = gl_Normal;
+    worldNormal = safeNormalize(gl_Normal, vec3(0.0, 1.0, 0.0));
 
     #ifdef DIM_OVERWORLD
         SkyTime st  = computeSkyTime(sunPosition, moonPosition, shadowLightPosition, gbufferModelViewInverse, rainStrength);
         #ifdef HELIOS_VERTEX_LIGHT
-        // Interpolate diffuse light across block faces, keeping shadow tests,
-        // emissives, local lights and the texture atlas at full pixel detail.
         vLightDir = st.lightDir;
         vHorizonCol = getHorizonColor(st);
         vTime = vec3(st.dayAmt, st.sunsetAmt, st.sunHeight);
-        float hemi = gl_Normal.y * 0.5 + 0.5;
-        float side = 1.0 - (0.10 + st.dayAmt * 0.08) * abs(gl_Normal.x);
-        vec3 bounce = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS, vec3(0.15, 0.13, 0.10), st.dayAmt);
-        vec3 skyLight = mix(getZenithColor(st), vHorizonCol, 0.45);
-        float scale = mix(0.52, 0.38, st.dayAmt * SHADOW_STRENGTH);
-        scale = mix(scale, 0.62, st.rainAmt * 0.8);
         float ao = mix(0.35, 1.0, saturate(vanillaAO));
-        vAmbient = mix(bounce, skyLight, 0.25 + 0.75 * hemi) * (side * scale * sqr(lmCoord.y) * ao);
-        float ndl = dot(gl_Normal, vLightDir);
+        vAmbient = surfaceAmbient(worldNormal, lmCoord.y, getZenithColor(st), vHorizonCol,
+                                  st.dayAmt, st.rainAmt, nightVision) * ao;
+
+        // Interpolate the existing block lightmap with the ambient term.
+        // When a hand emits light the fragment shader combines both sources
+        // using max() so they never add twice on a nearby surface.
+        #ifdef HANDHELD_LIGHT
+        if (max(heldBlockLightValue, heldBlockLightValue2) <= 0)
+        #endif
+        {
+            if (lmCoord.x > 0.0) {
+                vAmbient += computeArtificialLight(lmCoord.x, pPos, worldNormal, 0, 0, frameTimeCounter)
+                          * localLightScale(ao, lmCoord.y, st.dayAmt);
+            }
+        }
+        float ndl = dot(worldNormal, vLightDir);
         float diffuse = max(ndl, 0.0) * smoothstep(0.015, 0.11, ndl);
+        bool foliage = false;
         #ifndef TERRAIN_SOLID
-            if (matId == 10002 || matId == 10003 || matId == 10004 || matId == 10006 || matId == 10007)
-                diffuse = saturate(ndl * 0.55 + 0.45);
+            foliage = (matId >= 10002 && matId <= 10007 && matId != 10005);
+            if (foliage) diffuse = saturate(ndl * 0.55 + 0.45);
+        #endif
+        #ifdef HELIOS_SHADOW_VERTEX
+        vShadowNdc = projectCaster(pPos, min(length(pPos), shadowDistance * 0.89),
+                                   worldNormal, vLightDir, ndl, foliage);
         #endif
         float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);
         vSunFlux = (getSunLightColor(st) + getMoonLightColor(st)) *

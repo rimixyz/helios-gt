@@ -4,7 +4,6 @@
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/space.glsl"
-#include "/lib/sky.glsl"
 
 uniform float rainStrength;
 uniform vec3 sunPosition;
@@ -12,6 +11,17 @@ uniform vec3 moonPosition;
 uniform vec3 shadowLightPosition;
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjectionInverse;
+
+#ifdef HELIOS_SKY_FIRST
+uniform ivec2 eyeBrightnessSmooth;
+flat out vec3 vSunDisc;
+flat out vec3 vHaloTint;
+flat out vec3 vRimTint;
+flat out vec3 vHaloScale;
+flat out float vUnderground;
+#endif
+
+#include "/lib/sky.glsl"
 
 out vec2 texCoord;
 out vec3 vWorldRay;
@@ -42,6 +52,15 @@ void main() {
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
+        #ifdef HELIOS_SKY_FIRST
+        float visibility = (1.0 - st.rainAmt * 0.82);
+        vec3 tint = mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), st.sunsetAmt);
+        vSunDisc = mix(vec3(14.0, 11.2, 7.6), vec3(15.0, 6.2, 2.2), st.sunsetAmt) * visibility;
+        vHaloTint = tint * visibility;
+        vRimTint = tint * ((1.0 - st.rainAmt) * st.dayAmt);
+        vHaloScale = vec3(0.22, 0.92, 0.0) + vec3(0.20, 0.23, 0.95) * st.sunsetAmt;
+        vUnderground = 1.0 - smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
+        #endif
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
     #endif
 

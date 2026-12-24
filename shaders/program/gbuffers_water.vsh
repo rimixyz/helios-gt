@@ -4,6 +4,21 @@
 #include "/lib/common.glsl"
 #include "/lib/sky.glsl"
 
+#ifdef HELIOS_FAST_WATER
+#if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
+#define HELIOS_USE_SHADOW_SAMPLER
+#define HELIOS_SHADOW_VERTEX
+uniform mat4 shadowModelView;
+uniform mat4 shadowProjection;
+out vec3 vWaterShadow;
+#endif
+uniform float frameTimeCounter;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+out vec3 vWaterLight;
+#include "/lib/lighting.glsl"
+#endif
+
 in vec4 mc_Entity;
 
 uniform float rainStrength;
@@ -51,6 +66,21 @@ void main() {
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
+        #ifdef HELIOS_FAST_WATER
+        vWaterLight = vec3(0.0);
+        #ifdef HANDHELD_LIGHT
+        if (max(heldBlockLightValue, heldBlockLightValue2) <= 0)
+        #endif
+        {
+            if (lmCoord.x > 0.0)
+                vWaterLight = computeArtificialLight(lmCoord.x, playerPos, worldNormal, 0, 0, frameTimeCounter);
+        }
+        #ifdef HELIOS_SHADOW_VERTEX
+        vec3 n = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
+        vWaterShadow = projectCaster(playerPos, min(length(playerPos), shadowDistance * 0.89),
+                                     n, vLightDir, dot(n, vLightDir), true);
+        #endif
+        #endif
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
     #endif
 

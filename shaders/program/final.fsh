@@ -10,7 +10,12 @@ const int colortex0Format = R11F_G11F_B10F;
 const int colortex4Format = R11F_G11F_B10F;
 const int colortex5Format = R11F_G11F_B10F;
 */
+#if defined(DIM_OVERWORLD) && defined(FAST_SKY)
+// prepare covers every pixel before the first blended draw.
+const bool colortex0Clear = false;
+#else
 const bool colortex0Clear = true;
+#endif
 const bool colortex4Clear = false;
 const bool colortex5Clear = false;
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 1.0);
@@ -25,7 +30,11 @@ in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
 
 void main() {
-    vec3 hdr = sanitizeHDR(texture(colortex0, texCoord).rgb);
+    // R11F_G11F_B10F is unsigned. The sum of any three finite
+    // channels is below this bound. A single ordered comparison also
+    // rejects both NaN and infinity before the tone curve.
+    vec3 hdr = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb;
+    if (!(hdr.r + hdr.g + hdr.b < 200000.0)) hdr = vec3(0.0);
     #if defined(BLOOM_GLOW) || (defined(DIM_OVERWORLD) && defined(GODRAYS))
         hdr += texture(colortex5, texCoord).rgb;
     #endif
@@ -33,7 +42,7 @@ void main() {
         if (isEyeInWater == 1) hdr *= vec3(0.76, 0.96, 1.08);
     #endif
 
-    // Exposure -> Reference AgX Punchy / Natural / ACES -> Color Grading + Anti-Banding Dither
+    // Exposure -> Natural GT / AgX / ACES -> Color Grading + Anti-Banding Dither
     vec3 srgb = tonemapToSRGB(hdr * EXPOSURE);
     srgb = applyColorGrading(srgb, texCoord, gl_FragCoord.xy);
 

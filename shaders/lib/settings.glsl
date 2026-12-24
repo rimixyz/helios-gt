@@ -11,7 +11,7 @@
 const int   shadowMapResolution = 512;  // [512 1024 2048]
 const float shadowDistance      = 24.0; // [24.0 32.0 40.0 48.0 64.0 80.0 96.0 128.0]
 #define SHADOW_QUALITY 0 // [0 1 2]
-#define SHADOW_STRENGTH 0.95 // [0.40 0.50 0.60 0.70 0.75 0.80 0.85 0.88 0.90 0.95 1.00]
+#define SHADOW_STRENGTH 0.90 // [0.40 0.50 0.60 0.70 0.75 0.80 0.85 0.88 0.90 0.95 1.00]
 // #define PIXELATED_SHADOWS
 // #define GRASS_SHADOWS
 #define ENTITY_SHADOWS 0 // [0 1]
@@ -45,20 +45,20 @@ const float sunPathRotation = -32.0; // [-60.0 -45.0 -38.0 -32.0 -25.0 -15.0 0.0
 // #define FOLIAGE_SSS
 // #define WAVING_FOLIAGE
 #define HANDHELD_LIGHT
-#define TORCH_WARMTH 1.00 // [0.50 0.75 1.00 1.25 1.50]
+#define TORCH_WARMTH 0.75 // [0.50 0.75 1.00 1.25 1.50]
 #define TORCH_FLICKER
 #define EMISSIVE_ORES
 #define NIGHT_BRIGHTNESS 1.00 // [0.40 0.60 0.80 1.00 1.25 1.50 1.80 2.20]
 #define CAVE_BRIGHTNESS 0.12 // [0.02 0.04 0.06 0.08 0.12 0.16 0.22 0.30]
 
 // --- Camera & Post Processing ---
-#define TONEMAP_MODE 1 // [1 2 3]
+#define TONEMAP_MODE 4 // [1 2 3 4]
 // #define BLOOM_GLOW
 #define BLOOM_STRENGTH 0.38 // [0.10 0.20 0.30 0.38 0.50 0.65 0.80 1.00]
 #define EXPOSURE 1.12 // [0.75 0.85 0.95 1.00 1.06 1.12 1.20 1.30 1.45 1.60]
 #define SATURATION 1.00 // [0.70 0.85 0.95 1.00 1.06 1.12 1.20 1.30]
-#define VIBRANCE 1.10 // [0.80 0.90 1.00 1.08 1.10 1.18 1.28 1.40 1.55]
-#define CONTRAST 1.02 // [0.85 0.92 0.98 1.00 1.02 1.04 1.08 1.14 1.20]
+#define VIBRANCE 1.00 // [0.80 0.90 1.00 1.08 1.10 1.18 1.28 1.40 1.55]
+#define CONTRAST 1.00 // [0.85 0.92 0.98 1.00 1.02 1.04 1.08 1.14 1.20]
 // #define VIGNETTE
 #define DITHERING
 
@@ -75,6 +75,10 @@ const float eyeBrightnessHalflife    = 6.0;
     #if defined(DIM_OVERWORLD) && !defined(WET_GROUND_RAIN) && !defined(FOLIAGE_SSS)
         #define HELIOS_VERTEX_LIGHT
     #endif
+#endif
+
+#if defined(DIM_OVERWORLD) && defined(FAST_SKY) && !defined(WATER_SSR) && !defined(WATER_REFRACTION) && !defined(WATER_CAUSTICS)
+    #define HELIOS_FAST_WATER
 #endif
 
 #endif // HELIOS_SETTINGS_GLSL

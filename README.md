@@ -20,9 +20,16 @@ The name **Helios GT** carries a triple meaning:
 
 The shader pack uses GLSL 3.30 with Iris and Sodium.
 
+### Changes in v1.3
+
+- **Natural GT** is the default tone curve. It keeps bright surfaces from washing out and lifts detail in dark clothing. The camera menu still includes both AgX variants and ACES.
+- Torchlight has a pale core and warm falloff. Daylight reduces its contribution outdoors. A brightness mask keeps dark torch handles and lantern frames from glowing.
+- **GT 710 Smooth** projects the shadow coordinates at terrain vertices and filters the shadow map at native resolution. Block lights use vertex lighting while both hands are unlit. A held light still uses per-pixel distance and facing.
+- Water reflects the main cloud shapes at grazing angles. Fine cloud detail stays in the sky. The default still uses a 512 × 512 shadow map with a 24 m range and includes the local player. Enable other entity shadows separately to include nearby players and mobs.
+
 ### Changes in v1.2
 
-The new **GT 710 Smooth** default softens daylight, deepens the blue sky and reduces yellow tones in foliage. Plant roots darken gradually. Terrain and player shadows remain enabled.
+The **GT 710 Smooth** default softens daylight, deepens the blue sky and reduces yellow tones in foliage. Plant roots darken gradually. Terrain and player shadows remain enabled.
 
 Terrain vertices carry diffuse lighting. Shadow tests, handheld lights and emissive ores still run at native resolution. The sky draws before geometry. Disable **Fast Sky** and **Fast Terrain Lighting** to use the previous rendering paths.
 
@@ -40,7 +47,7 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 ## 🌟 Key Features
 
 - **Real-Time Distorted Shadows:** Non-linear radial distortion packs high near-player shadow detail into a tiny `512×512` Z-only shadow map (zero `shadowcolor` buffers), with 1-tap hardware 2×2 PCF, 2-tap, and 4-tap IGN options.
-- **Filmic AgX Tonemapping & L2-Cached Bloom:** Reference **AgX Punchy** (plus **AgX Natural** and **ACES**), paired with a quarter-resolution (`0.25×0.25`, `236 KB`) HDR bloom pre-filter designed to stay inside low-end GPU L2 caches.
+- **Tone mapping and bloom:** **Natural GT**, **AgX Punchy**, **AgX Natural** and **ACES**, with an optional quarter-resolution (`0.25×0.25`, `236 KB`) HDR bloom pre-filter designed to stay inside low-end GPU L2 caches.
 - **Physically Inspired Sky & Volumetric-Style 2D Clouds:** Rayleigh/Mie atmospheric scattering, HDR sun disc, procedural moon maria, twinkling night stars, directional-lit fluffy 2D clouds with horizon melt, plus vanilla cloud and custom Skyboxify support.
 - **Early-Out Radial Godrays:** Soft golden sunbeams cutting through trees and cliffs — automatically skipped underground (via `eyeBrightnessSmooth`) and when facing away from the sun.
 - **Realistic Water & Reflections:** Multi-wave animated normals with distance LOD, Beer-Lambert depth absorption, sun-projected riverbed caustics (masked cleanly off vertical walls), GGX golden specular sparkle, long-range half-res Screen-Space Reflections (SSR), optional refraction, and underwater Snell's Window.
@@ -54,9 +61,9 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 
 | Profile | Best For | Highlights |
 |---|---|---|
-| **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops | Shadows & godrays off, full AgX + L2 bloom + SSR water + sky & clouds |
+| **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops | Shadows & godrays off, Natural GT + bloom + SSR water + sky & clouds |
 | **GT 710 Smooth** (`GT710_FLUIDO`, *Default*) | Low frame times | 24 m shadows, vertex lighting, waves and reflected sky. Bloom, sun shafts, SSR and caustics off |
-| **GT 710 Optimized** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, AgX Punchy |
+| **GT 710 Optimized** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, Natural GT |
 | **GT 710 Turbo** (`GT710_TURBO`) | Better frame times around water | Keeps 32 m shadows, reflected sky and waves. Disables screen-space reflections of objects and caustics |
 | **Cinema** (`CINEMA`) | GTX / RTX / RX GPUs & screenshots | `1024px` 96m 4-tap rotated PCF shadows, grass & entity shadows, 10-sample godrays, 12-step SSR, water refraction, waving foliage |
 
@@ -64,7 +71,7 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 
 ## 📊 In-game results for v1.0 (GeForce GT 710 1 GB DDR3)
 
-These are observations from v1.0. In-game performance for v1.2 has yet to be measured under the same conditions.
+These are observations from v1.0. In-game performance for v1.3 has yet to be measured under the same conditions.
 - **Reference GPU:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · 4-core CPU · 720p-class resolution
 - **Setup:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · View Distance **8** · Singleplayer · Profile: **`GT710_OTIMIZADO`** (real-time shadows ON)
 
@@ -93,9 +100,9 @@ To get the absolute most out of **Helios GT** on low-end or integrated GPUs:
 - **Minecraft Java Edition:** `1.21.4` – `26.4.1+`
 - **Shader Loader:** **Iris Shaders** (recommended with **Sodium**) · OpenGL **3.30** or newer
 - **Install:**
-  1. Download **`Helios GT v1.2.zip`**.
+  1. Download **`Helios GT v1.3.zip`**.
   2. Place the `.zip` file inside your `.minecraft/shaderpacks/` folder (do **not** extract it).
-  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.2.zip`**, and click **Apply**.
+  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.3.zip`**, and click **Apply**.
 
 ---
 

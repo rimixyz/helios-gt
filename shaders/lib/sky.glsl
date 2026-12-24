@@ -35,8 +35,8 @@ SkyTime computeSkyTime(vec3 sunPosView, vec3 moonPosView, vec3 shadowLightPosVie
 }
 
 vec3 getSunLightColor(SkyTime st) {
-    vec3 noonCol   = vec3(2.02, 1.91, 1.70);
-    vec3 sunsetCol = vec3(3.45, 1.40, 0.48);
+    vec3 noonCol   = vec3(1.94, 1.86, 1.72);
+    vec3 sunsetCol = vec3(2.42, 1.52, 0.91);
     vec3 rainCol   = vec3(0.72, 0.80, 0.92);
     vec3 col = mix(noonCol, sunsetCol, st.sunsetAmt);
     col = mix(col, rainCol, st.rainAmt * 0.78);
@@ -67,7 +67,7 @@ vec3 getZenithColor(SkyTime st) {
 
 vec3 getHorizonColor(SkyTime st) {
     vec3 dayHor    = vec3(0.285, 0.492, 0.746);
-    vec3 sunsetHor = vec3(1.180, 0.440, 0.155);
+    vec3 sunsetHor = vec3(0.995, 0.490, 0.295);
     vec3 nightHor  = vec3(0.0055, 0.0110, 0.0265) * NIGHT_BRIGHTNESS;
     vec3 rainHor   = vec3(0.260, 0.305, 0.365) * mix(1.0, 0.07 * NIGHT_BRIGHTNESS, st.nightAmt);
 
@@ -81,7 +81,7 @@ vec3 getHorizonColor(SkyTime st) {
 void getCloudColors(SkyTime st, out vec3 cLit, out vec3 cDark) {
     vec3 litDay    = vec3(1.20, 1.18, 1.15);
     vec3 darkDay   = vec3(0.28, 0.39, 0.60);
-    vec3 litSunset = vec3(1.92, 0.80, 0.36);
+    vec3 litSunset = vec3(1.72, 0.94, 0.58);
     vec3 darkSunset= vec3(0.22, 0.17, 0.34);
     vec3 litNight  = vec3(0.014, 0.022, 0.044) * NIGHT_BRIGHTNESS;
     vec3 darkNight = vec3(0.003, 0.006, 0.014) * NIGHT_BRIGHTNESS;
@@ -110,10 +110,16 @@ vec3 computeStars(vec3 worldDir, SkyTime st, float timeSec) {
     vec2 cell = floor(p);
     vec2 f = fract(p) - 0.5;
 
+    #ifdef FAST_SKY
+    // One unfiltered lookup per star cell, wrapped in both directions.
+    vec3 starNoise = texelFetch(noisetex, ivec2(cell) & ivec2(noiseTextureResolution - 1), 0).rgb;
+    float h = starNoise.r;
+    vec2 jitter = starNoise.gb - 0.5;
+    #else
     float h = hash12(cell);
-    if (h < 0.968) return vec3(0.0);
-
     vec2 jitter = vec2(hash12(cell + 13.7), hash12(cell + 47.3)) - 0.5;
+    #endif
+    if (h < 0.968) return vec3(0.0);
     float d = length(f - jitter * 0.55);
     float star = 1.0 - smoothstep(0.02, 0.16, d);
     float twinkle = 0.72 + 0.28 * sin(timeSec * (1.8 + fract(h * 73.1) * 3.0) + h * 62.8);
@@ -122,6 +128,17 @@ vec3 computeStars(vec3 worldDir, SkyTime st, float timeSec) {
     vec3 starTint = mix(vec3(0.76, 0.87, 1.0), vec3(1.0, 0.92, 0.76), fract(h * 191.7));
     float brightness = mix(0.55, 2.8, pow3((h - 0.968) / 0.032));
     return starTint * star * twinkle * horizonFade * vis * brightness;
+}
+
+// The same animated cloud plane drives the sky and the broad reflection.
+vec2 cloudPlane(vec3 ray, vec3 cam, float seconds) {
+    vec2 wind = seconds * vec2(0.00165, 0.00065);
+    return (cam.xz * 0.00072 + wind + ray.xz * (0.126 / (max(ray.y, 0.0) + 0.075))) * 14.0;
+}
+
+float cloudDensity(float noiseValue, float rain) {
+    float coverage = min(CLOUD_COVERAGE + rain * 0.24, 0.88);
+    return smoothstep(1.075 - coverage, 0.940 - coverage * 0.36, noiseValue);
 }
 
 // Directional-lit fluffy 2D FBM clouds (pre-hoisted cLit/cDark + powder rim + horizon melt!)
@@ -135,17 +152,24 @@ vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 hori
     // Reflected clouds are filtered by the moving water. Reuse the broad
     // cloud shapes and reserve fine detail for the main sky and Cinema.
     #ifdef FAST_SKY
-    vec2 p = uv * 2.15;
-    float coverage = clamp(CLOUD_COVERAGE + st.rainAmt * 0.24, 0.15, 0.88);
-    float density = smoothstep(1.0 - coverage, 1.0 - coverage * 0.34, fbm2(p));
+    // Broad cloud banks and a finer, rotated layer. Use bilinear noise
+    // for the detail and keep a smooth contour on the large silhouettes.
+    vec2 p = cloudPlane(worldDir, camPos, timeSec);
+    vec2 detail = mat2(2.96, 2.22, -2.22, 2.96) * p + vec2(17.6, 32.2);
+    float shape = filteredNoise(p);
+    float fine = textureLod(noisetex, detail / float(noiseTextureResolution), 0.0).r;
+    float density = cloudDensity(mix(shape, fine, 0.32), st.rainAmt);
     float sc = saturate(dot(worldDir, st.sunDir));
-    float s2 = sc * sc;
-    float s4 = s2 * s2;
-    float rim = s4 * s4 * s2 * (1.0 - density * 0.62) * (1.0 - st.rainAmt) * st.dayAmt;
-    vec3 cloud = mix(cDark, cLit, 0.52 + density * 0.44);
-    cloud += mix(vec3(1.35, 0.92, 0.54), vec3(2.15, 0.72, 0.24), st.sunsetAmt) * rim;
+    float s4 = sqr(sqr(sc));
+    float rim = s4 * s4 * (1.0 - density * 0.68);
+    vec3 cloud = mix(cDark, cLit, 0.21 + shape * 0.47 + fine * 0.32);
+    #ifdef HELIOS_SKY_FIRST
+    cloud += vRimTint * rim;
+    #else
+    cloud += mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), st.sunsetAmt) * (rim * (1.0 - st.rainAmt) * st.dayAmt);
+    #endif
     float horBlend = pow3(1.0 - saturate(worldDir.y)) * 0.52;
-    return vec4(mix(cloud, horizonCol, horBlend), density * smoothstep(0.015, 0.19, worldDir.y) * 0.88);
+    return vec4(mix(cloud, horizonCol, horBlend), density * smoothstep(0.015, 0.21, worldDir.y) * 0.88);
     #else
     bool simple = reflection && SSR_STEPS <= 6;
     float baseNoise = simple ? fbm2(uv * 2.15) : fbm3(uv * 2.15);
@@ -185,7 +209,7 @@ vec3 solarGlow(float sc, float horizonFactor, float sunset) {
     float glow = s4 * sc * (0.22 + 0.20 * sunset)
                + s16 * s16 * s8 * s2 * (0.92 + 0.23 * sunset)
                + s2 * sqrt(sc) * horizonFactor * sunset * 0.95;
-    return mix(vec3(1.35, 0.92, 0.54), vec3(2.15, 0.72, 0.24), sunset) * glow;
+    return mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), sunset) * glow;
 }
 
 // Complete Overworld Sky (accepts vertex-hoisted zenith, horizon & cloud colors!)
@@ -210,12 +234,21 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
     // stars are fully faded out, so both sides use the same visible terms.
     if (st.sunHeight >= 0.06) {
         float sc = saturate(dot(worldDir, st.sunDir));
+        #ifdef HELIOS_SKY_FIRST
+        float s2 = sc * sc;
+        float s4 = s2 * s2;
+        float s8 = s4 * s4;
+        float glow = vHaloScale.x * s4 * sc + vHaloScale.y * sqr(sqr(s8)) * s8 * s2
+                   + vHaloScale.z * s2 * sqrt(sc) * horizonFactor;
+        sky += (vHaloTint * glow + vSunDisc * smoothstep(0.9985, 0.99935, sc)) * horizonVis;
+        #else
         float sun = horizonVis * (1.0 - st.rainAmt * 0.82);
         sky += solarGlow(sc, horizonFactor, st.sunsetAmt) * sun;
         if (includeCelestial) {
             vec3 disc = mix(vec3(14.0, 11.2, 7.6), vec3(15.0, 6.2, 2.2), st.sunsetAmt);
             sky += disc * smoothstep(0.9985, 0.99935, sc) * sun;
         }
+        #endif
         #if CLOUD_STYLE == 1
         if (includeClouds) {
             vec4 cloud = computeClouds2D(worldDir, st, cloudLit, cloudDark, horizon, camPos, timeSec, !includeCelestial);
@@ -327,7 +360,7 @@ vec3 applyOverworldFog(
         float sunVis = smoothstep(-0.06, 0.10, st.sunHeight) * (1.0 - st.rainAmt * 0.82);
         if (sunVis > 0.001) {
             float sunCos = saturate(dot(worldDir, st.sunDir));
-            vec3 scatterCol = mix(vec3(1.15, 0.82, 0.48), vec3(1.90, 0.66, 0.22), st.sunsetAmt);
+            vec3 scatterCol = mix(vec3(1.15, 0.82, 0.48), vec3(1.68, 0.80, 0.44), st.sunsetAmt);
             float s2 = sunCos * sunCos;
             float s4 = s2 * s2;
             float mieHor = s4 * sunCos * 0.24 + (s4 * s4 * s4) * 0.38 + s2 * st.sunsetAmt * 0.55;

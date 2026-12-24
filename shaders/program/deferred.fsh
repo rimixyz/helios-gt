@@ -1,9 +1,15 @@
-// Helios GT - Deferred Sky Pass Fragment Shader
-// Renders complete gapless sky + clouds + stars ONLY on visible sky pixels (depth >= 0.99999)!
-// World ray, SkyTime, sky colors & cloud colors all hoisted in deferred.vsh!
+// Fast Sky draws into the background before terrain. The deferred
+// variant fills only uncovered pixels and preserves custom skyboxes.
 
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
+#ifdef HELIOS_SKY_FIRST
+flat in vec3 vSunDisc;
+flat in vec3 vHaloTint;
+flat in vec3 vRimTint;
+flat in vec3 vHaloScale;
+flat in float vUnderground;
+#endif
 #include "/lib/sky.glsl"
 
 #ifndef HELIOS_SKY_FIRST
@@ -57,8 +63,17 @@ void main() {
     }
 
     #endif
-    vec3 worldDir = safeNormalize(vWorldRay, vec3(0.0, 0.0, -1.0));
+    vec3 worldDir = normalize(vWorldRay);
 
+    #ifdef HELIOS_SKY_FIRST
+    // Below the horizon the sun, moon, stars and clouds are all invisible.
+    if (worldDir.y <= -0.12 && isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
+        vec3 low = vHorizonCol * (1.0 - 0.62 * saturate(-worldDir.y * 3.5));
+        vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
+        outColor = vec4(mix(low, cave, vUnderground * smoothstep(0.0, 0.20, -worldDir.y)), 1.0);
+        return;
+    }
+    #endif
     vec3 sky;
     #ifdef DIM_OVERWORLD
         SkyTime st;
@@ -84,7 +99,11 @@ void main() {
             // A skylight reading describes the camera, not the sky visible through
             // a cave exit. Only hide the unloaded void *below* the horizon.
             if (worldDir.y < 0.0) {
+                #ifdef HELIOS_SKY_FIRST
+                float underground = vUnderground;
+                #else
                 float underground = 1.0 - smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
+                #endif
                 vec3 caveBg = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
                 sky = mix(sky, caveBg, underground * smoothstep(0.0, 0.20, -worldDir.y));
             }

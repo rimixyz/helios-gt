@@ -7,20 +7,10 @@
 #define HELIOS_LIGHTING_GLSL
 
 #if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS) && defined(HELIOS_USE_SHADOW_SAMPLER)
-float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distFromPlayer, vec3 worldNormal, vec3 lightDirWorld, vec2 fragCoordXY, float skyLight, bool allowBackface, bool singleTap) {
-    if (skyLight <= 0.14) return 0.0;
-
-    // Early-out on back-facing & ultra-grazing solid surfaces (matches diffuse smoothstep -> skips >50% shadow fetches!)
-    float NdotL = dot(worldNormal, lightDirWorld);
-    if (!allowBackface && NdotL <= 0.015) return 0.0;
-
-    // Align smoothly inside shadowDistance * shadowDistanceRenderMul (0.90) with zero extra sqrt()!
-    float maxShadowDist = shadowDistance * 0.89;
-    if (distFromPlayer >= maxShadowDist) {
-        return smoothstep(0.60, 0.94, skyLight);
-    }
-    float shadowEdgeFade = 1.0 - smoothstep(shadowDistance * 0.72, maxShadowDist, distFromPlayer);
-
+// The shadow transform is affine through projection. Only the radial
+// distortion and depth comparison need to run at screen resolution.
+vec3 projectCaster(vec3 playerPos, float distFromPlayer, vec3 worldNormal,
+                   vec3 lightDirWorld, float NdotL, bool allowBackface) {
     vec3 samplePlayerPos = playerPos;
     #ifdef PIXELATED_SHADOWS
     vec3 worldPos = playerPos + cameraPosition + worldNormal * 0.01;
@@ -28,8 +18,7 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
     samplePlayerPos = worldPos - cameraPosition;
     #endif
 
-    // Push backlit foliage toward lightDirWorld so translucent SSS doesn't self-occlude!
-    // Stronger grazing slopeBias eliminates diagonal shadow acne stripes on steep cliffs at 512px.
+    // Offset backlit foliage toward the light to avoid self-occlusion.
     float clampedNdotL = max(NdotL, 0.0);
     // Smaller texels close to the player need less offset at the feet.
     float slopeBias = mix(0.145, 0.028, clampedNdotL) * mix(0.62, 1.0, smoothstep(1.0, 8.0, distFromPlayer));
@@ -39,8 +28,14 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
 
     // Fast orthographic shadow projection (saves full mat4*vec4 + 3-component /w division per pixel!)
     vec3 shadowView = mat3(shadowModelView) * biasedPos + shadowModelView[3].xyz;
-    vec3 shadowNdc  = vec3(shadowProjection[0][0], shadowProjection[1][1], shadowProjection[2][2]) * shadowView + shadowProjection[3].xyz;
+    return vec3(shadowProjection[0][0], shadowProjection[1][1], shadowProjection[2][2]) * shadowView + shadowProjection[3].xyz;
+}
 
+#ifndef HELIOS_SHADOW_VERTEX
+float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float distFromPlayer,
+                      vec2 fragCoordXY, float skyLight, bool singleTap) {
+    float resScale = (shadowDistance / 48.0) * (1024.0 / float(shadowMapResolution));
+    float shadowEdgeFade = 1.0 - smoothstep(shadowDistance * 0.72, shadowDistance * 0.89, distFromPlayer);
     float distort = getShadowDistortFactor(shadowNdc.xy);
     shadowNdc.xy /= distort;
     shadowNdc.z  *= 0.5;
@@ -52,7 +47,7 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
         return smoothstep(0.60, 0.94, skyLight);
     }
 
-    // Quadratic distortion bias prevents distant slope acne at 40-64m without peter-panning
+    // Scale the depth offset to match the local texel footprint.
     shadowCoord.z -= 0.00028 * distort * distort * resScale;
 
     float vis = 0.0;
@@ -60,7 +55,7 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
         vis = texture(shadowSampler, shadowCoord);
     } else {
         #if SHADOW_QUALITY == 0
-            // Hardware 2x2 PCF bilinear in 1 fetch -> crisp, zero IGN noise, 4x faster on GT 710!
+            // Hardware 2x2 PCF with a single bilinear lookup.
             vis = texture(shadowSampler, shadowCoord);
         #elif SHADOW_QUALITY == 1
             // 2-tap rotated diagonal PCF with IGN (soft & half the cost of 4-tap)
@@ -88,13 +83,24 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
     float farFallback = smoothstep(0.60, 0.94, skyLight);
     return mix(farFallback, vis, shadowEdgeFade);
 }
+
+float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distFromPlayer, vec3 worldNormal, vec3 lightDirWorld, vec2 fragCoordXY, float skyLight, bool allowBackface, bool singleTap) {
+    if (skyLight <= 0.14) return 0.0;
+    float NdotL = dot(worldNormal, lightDirWorld);
+    if (!allowBackface && NdotL <= 0.015) return 0.0;
+    if (distFromPlayer >= shadowDistance * 0.89) return smoothstep(0.60, 0.94, skyLight);
+
+    vec3 ndc = projectCaster(playerPos, distFromPlayer, worldNormal, lightDirWorld, NdotL, allowBackface);
+    return filterShadowMap(shadowSampler, ndc, distFromPlayer, fragCoordXY, skyLight, singleTap);
+}
+#endif
 #endif
 
 // Warm torch/lantern blocklight + dynamic handheld light (zero pow(), skips sin() when unlit!)
 vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, int held1, int held2, float timeSec) {
     float bl = saturate(blockLight);
     float bl2 = bl * bl;
-    float bCurve = bl2 * bl * 1.75 + bl2 * 0.65;
+    float bCurve = bl2 * (0.86 * bl + 0.67);
 
     #ifdef HANDHELD_LIGHT
     int heldMax = max(held1, held2);
@@ -107,24 +113,21 @@ vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, 
             float atten = 1.0 - d / maxRange;
             atten = atten * atten;
             float facing = (d > 0.001) ? mix(0.45, 1.0, saturate(dot(worldNormal, -playerPos / d))) : 0.85;
-            bCurve = max(bCurve, atten * (heldVal / 15.0) * 1.85 * facing);
+            bCurve = max(bCurve, atten * (heldVal / 15.0) * 1.44 * facing);
         }
     }
     #endif
 
-    // Early-out skips 2x sin() flicker SFU ops on ~85% of daytime/outdoor pixels!
     if (bCurve <= 0.0001) return vec3(0.0);
-
-    float flicker = 1.0;
     #ifdef TORCH_FLICKER
-    flicker = 0.965 + 0.035 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
+    bCurve *= 0.985 + 0.015 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
     #endif
 
-    // Realistic blackbody firelight gradient: warm cream-gold core -> rich cozy amber falloff!
-    vec3 warmOuter = mix(vec3(1.25, 0.88, 0.54), vec3(1.46, 0.70, 0.26), saturate(TORCH_WARMTH * 0.78));
-    vec3 warmInner = mix(vec3(1.38, 1.08, 0.76), vec3(1.65, 1.02, 0.52), saturate(TORCH_WARMTH * 0.72));
-    vec3 warmCore  = mix(warmOuter, warmInner, saturate(bCurve * 0.42));
-    return warmCore * bCurve * flicker;
+    // Warm edges, pale center. The green channel stays close to neutral
+    // so wood, skin and stone retain their own colors in bright rooms.
+    vec3 outer = vec3(1.0) + vec3(0.40, -0.07, -0.52) * TORCH_WARMTH;
+    vec3 core  = vec3(1.0) + vec3(0.22,  0.02, -0.31) * TORCH_WARMTH;
+    return mix(outer, core, saturate(bCurve * 0.66)) * bCurve;
 }
 
 // Wet ground specular shine during rain
@@ -148,12 +151,47 @@ vec3 caveAmbient(float hemi, float wallContrast, float nightVis) {
     return floorLight * ((0.84 + 0.26 * hemi) * wallContrast) + vec3(0.45, 0.50, 0.58) * nightVis;
 }
 
+// Shared by vertex-lit terrain, entities, water, held items and the
+// detailed terrain path. Neutral ground bounce fills outdoor shadows.
+vec3 surfaceAmbient(vec3 normal, float sky, vec3 zenith, vec3 horizon,
+                    float day, float rain, float nightVis) {
+    float hemi = normal.y * 0.5 + 0.5;
+    float side = 1.0 - (0.10 + day * 0.08) * abs(normal.x);
+    vec3 ground = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS,
+                      vec3(0.27, 0.235, 0.20), day);
+    vec3 skyFill = mix(zenith, horizon, 0.45);
+    skyFill = mix(skyFill, vec3(0.39, 0.40, 0.42), 0.47 * day * (1.0 - rain));
+    vec3 ambient = mix(ground, skyFill, 0.25 + 0.75 * hemi);
+    float scale = mix(0.52, 0.46, day * SHADOW_STRENGTH);
+    scale = mix(scale, 0.62, rain * 0.8);
+    return ambient * (side * scale * sky * sky) + caveAmbient(hemi, side, nightVis);
+}
+
+// Reduce the contribution of local lights in open daylight. Keep full
+// strength underground and at night, including when holding a torch.
+float localLightScale(float ao, float sky, float day) {
+    return (0.75 + 0.25 * ao) * (1.0 - 0.42 * day * sky * sky);
+}
+
+vec3 lampEmission(vec3 lit, vec3 albedo, int matId) {
+    // A lightmap alone cannot distinguish a flame from the handle on the
+    // same quad. Use the bright texels of the resource pack as a mask.
+    float peak = max(albedo.r, max(albedo.g, albedo.b));
+    float mask = smoothstep(0.32, 0.84, peak);
+    vec3 core = matId == 10013 ? vec3(1.0, 0.83, 0.54) : vec3(0.53, 0.86, 1.0);
+    vec3 flame = mix(albedo, core * peak, 0.32 * mask);
+    return max(lit, flame * (2.35 * mask));
+}
+
 vec3 applyEmission(vec3 lit, vec3 albedoLinear, int matId) {
     if (matId >= 10010) {
         if (matId == 10010) {
             lit = max(lit, albedoLinear * vec3(2.60, 2.05, 1.45));
         } else if (matId == 10011) {
             lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
+        }
+        else if (matId == 10013 || matId == 10014) {
+            lit = lampEmission(lit, albedoLinear, matId);
         }
         #ifdef EMISSIVE_ORES
         else if (matId == 10012) {
@@ -206,20 +244,7 @@ vec3 shadeOverworldSurface(
         wetSpec = computeRainWetness(albedoLinear, worldNormal, worldDir, zenithCol, horizonCol, skyLight, wetnessAmt, albedoLinear);
     }
 
-    // Hemisphere ambient lighting + subtle 10% architectural X-wall contrast for crisp 3D depth in shadows/caves!
-    float hemi = worldNormal.y * 0.5 + 0.5;
-    float wallContrast = 1.0 - (0.10 + dayAmt * 0.08) * abs(worldNormal.x);
-    vec3 skyTopAmb = mix(zenithCol, horizonCol, 0.45);
-    vec3 groundAmb = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS, vec3(0.15, 0.13, 0.10), dayAmt);
-    vec3 ambColor  = mix(groundAmb, skyTopAmb, mix(0.25, 1.0, hemi)) * wallContrast;
-
-    float ambScale = mix(0.52, 0.38, dayAmt * SHADOW_STRENGTH);
-    ambScale = mix(ambScale, 0.62, rainAmt * 0.8);
-    // Keep sunset and daytime tints out of unlit stone.
-    vec3 skyAmbient = ambColor * ambScale * (skyLight * skyLight);
-
-    vec3 caveFloor = caveAmbient(hemi, wallContrast, nightVis);
-
+    vec3 ambient = surfaceAmbient(worldNormal, skyLight, zenithCol, horizonCol, dayAmt, rainAmt, nightVis);
     float sunAccess = smoothstep(0.14, 0.63, skyLight);
     float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * sunAccess;
 
@@ -249,9 +274,9 @@ vec3 shadeOverworldSurface(
     float aoAmt = mix(0.35, 1.0, saturate(vanillaAO));
     // Strengthen daylight contact shading while retaining the cave floor.
     float sunAO = mix(0.65 - 0.40 * dayAmt, 1.0, aoAmt);
-    vec3 naturalLight = (skyAmbient + caveFloor) * aoAmt
+    vec3 naturalLight = ambient * aoAmt
                       + directLight * sunAO;
-    vec3 warmLight    = artLight * mix(0.75, 1.0, aoAmt);
+    vec3 warmLight    = artLight * localLightScale(aoAmt, skyLight, dayAmt);
 
     // Subtle Purkinje shift at night away from warm torches: turns neon-green midnight grass into cinematic moonlight!
     vec3 litAlbedo = albedoLinear;
@@ -288,6 +313,7 @@ vec3 shadeNetherSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec
     vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + artLight);
     if (matId == 10010) lit = max(lit, albedoLinear * vec3(2.85, 2.15, 1.45));
     else if (matId == 10011) lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
+    else if (matId == 10013 || matId == 10014) lit = lampEmission(lit, albedoLinear, matId);
     #ifdef EMISSIVE_ORES
     else if (matId == 10012) lit += albedoLinear * 0.85;
     #endif
@@ -306,6 +332,7 @@ vec3 shadeEndSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 l
     vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + direct * mix(0.65, 1.0, aoAmt) + artLight);
     if (matId == 10010) lit = max(lit, albedoLinear * vec3(2.5, 2.0, 1.4));
     else if (matId == 10011) lit = max(lit, albedoLinear * vec3(2.1, 2.3, 2.8));
+    else if (matId == 10013 || matId == 10014) lit = lampEmission(lit, albedoLinear, matId);
     return lit;
 }
 

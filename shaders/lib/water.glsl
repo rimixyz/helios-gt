@@ -35,6 +35,9 @@ vec3 computeWaterNormalWorld(vec3 baseNormalWorld, vec3 worldPos, float distSq, 
     if (horiz < 0.01) return baseNormalWorld;
     vec2 grad = waterWaveGradient(worldPos.xz + vec2(worldPos.y * 0.35), timeSec, distSq) * horiz;
     vec3 perturbed = normalize(vec3(-grad.x, baseNormalWorld.y >= 0.0 ? 1.0 : -1.0, -grad.y));
+    #ifdef HELIOS_FAST_WATER
+    if (horiz > 0.999) return perturbed;
+    #endif
     return normalize(mix(baseNormalWorld, perturbed, horiz));
     #else
     return baseNormalWorld;
@@ -62,14 +65,13 @@ float ggxSunSpecular(vec3 N, vec3 V, vec3 L, float roughness) {
     float a  = roughness * roughness;
     float a2 = a * a;
     float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
-    float D = a2 / (PI * denom * denom + 1e-5);
-
-    float k = (roughness + 1.0);
-    k = (k * k) * 0.125;
-    float Gv = NdotV / (NdotV * (1.0 - k) + k);
-    float Gl = NdotL / (NdotL * (1.0 - k) + k);
-
-    return min((D * Gv * Gl) / (4.0 * NdotV * NdotL + 1e-4), 18.0);
+    float k = sqr(roughness + 1.0) * 0.125;
+    float gV = NdotV * (1.0 - k) + k;
+    float gL = NdotL * (1.0 - k) + k;
+    // Cancel the common cosines and evaluate the distribution and
+    // visibility with one reciprocal. Taper at grazing incidence.
+    float denomGGX = (PI * denom * denom + 1e-5) * (4.0 * gV * gL);
+    return min((a2 * saturate(NdotL * 512.0)) / denomGGX, 18.0);
 }
 
 #ifdef WATER_SSR

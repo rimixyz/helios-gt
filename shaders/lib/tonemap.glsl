@@ -1,5 +1,5 @@
 // ============================================================================
-// Helios GT - AgX Filmic / ACES Tonemapping
+// Helios GT - Natural GT / AgX Filmic / ACES Tonemapping
 // & Color Grading (OpenGL 3.30)
 // ============================================================================
 
@@ -52,13 +52,24 @@ vec3 tonemapACES(vec3 x) {
     return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
 }
 
+// A soft shoulder in display space. Mixing a little intensity into
+// each channel before compression keeps dark colors from clipping.
+// The curve starts at black, is monotone and needs no logarithms.
+vec3 tonemapNaturalGT(vec3 hdr) {
+    float neutral = dot(hdr, vec3(0.25, 0.60, 0.15));
+    vec3 x = mix(hdr, vec3(neutral), 0.115);
+    return saturate(x / (0.902 * x + 0.30 * sqrt(x) + 0.116));
+}
+
 vec3 tonemapToSRGB(vec3 hdr) {
     #if TONEMAP_MODE == 1
         return tonemapAgX(hdr, true);
     #elif TONEMAP_MODE == 2
         return tonemapAgX(hdr, false);
-    #else
+    #elif TONEMAP_MODE == 3
         return toSRGB(tonemapACES(hdr));
+    #else
+        return tonemapNaturalGT(hdr);
     #endif
 }
 
@@ -66,12 +77,14 @@ vec3 tonemapToSRGB(vec3 hdr) {
 vec3 applyColorGrading(vec3 srgb, vec2 uv, vec2 fragCoordXY) {
     srgb = saturate((srgb - 0.5) * CONTRAST + 0.5);
 
-    float lum  = luma(srgb);
-    float maxC = max(max(srgb.r, srgb.g), srgb.b);
-    float minC = min(min(srgb.r, srgb.g), srgb.b);
-    float sat  = maxC - minC;
-    float vibScale = 1.0 + (VIBRANCE - 1.0) * (1.0 - sat);
-    srgb = saturate(mix(vec3(lum), srgb, vibScale * SATURATION));
+    // Both values are compile-time constants. Skip neutral grading.
+    if (VIBRANCE != 1.0 || SATURATION != 1.0) {
+        float lum = luma(srgb);
+        float maxC = max(max(srgb.r, srgb.g), srgb.b);
+        float minC = min(min(srgb.r, srgb.g), srgb.b);
+        float vibScale = 1.0 + (VIBRANCE - 1.0) * (1.0 - (maxC - minC));
+        srgb = saturate(mix(vec3(lum), srgb, vibScale * SATURATION));
+    }
 
     #ifdef VIGNETTE
     vec2 centered = uv * 2.0 - 1.0;

@@ -45,6 +45,13 @@ uniform float endFlashIntensity;
 #include "/lib/lighting.glsl"
 #include "/lib/water.glsl"
 
+#ifdef HELIOS_FAST_WATER
+in vec3 vWaterLight;
+#if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
+in vec3 vWaterShadow;
+#endif
+#endif
+
 in vec2 texCoord;
 in vec2 lmCoord;
 in vec4 vertColor;
@@ -68,7 +75,6 @@ flat in vec4 vSkyParams;
 layout(location = 0) out vec4 fragColor;
 
 void main() {
-    vec4 tex = texture(gtexture, texCoord);
     vec3 wNorm = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
     float distSq   = dot(playerPos, playerPos);
     float invDist  = (distSq > 1e-8) ? inversesqrt(distSq) : 1.0;
@@ -78,7 +84,7 @@ void main() {
     // --- Realistic Water (matId == 10001) ---
     if (matId == 10001) {
         vec2 screenUV = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
-        float floorDepth = texture(depthtex1, screenUV).r;
+        float floorDepth = texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).r;
         bool hitsSky = (floorDepth >= 0.99995);
 
         // Both points lie on this pixel's camera ray. Reconstruct the floor
@@ -110,8 +116,13 @@ void main() {
 
             float shadowVis = 1.0;
             #ifdef ENABLE_SHADOWS
-                // Single-tap hardware PCF on undulating water saves 75% shadow reads with identical visuals!
+                #if defined(HELIOS_FAST_WATER) && !defined(PIXELATED_SHADOWS)
+                shadowVis = smoothstep(0.60, 0.94, lmCoord.y);
+                if (dist < shadowDistance * 0.89 && lmCoord.y > 0.14)
+                    shadowVis = filterShadowMap(shadowtex0, vWaterShadow, dist, gl_FragCoord.xy, lmCoord.y, true);
+                #else
                 shadowVis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, st.lightDir, gl_FragCoord.xy, lmCoord.y, true, true);
+                #endif
             #else
                 shadowVis = smoothstep(0.55, 0.94, lmCoord.y);
             #endif
@@ -125,10 +136,18 @@ void main() {
             float waterSky   = smoothstep(0.05, 0.45, lmCoord.y);
             vec3 caveWaterAmb = vec3(0.012, 0.015, 0.022) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.45, 0.50, 0.58) * nightVision;
             vec3 ambLight    = mix(vZenithCol, vHorizonCol, 0.5) * 0.42 * (lmCoord.y * lmCoord.y) + caveWaterAmb;
-            vec3 artLight    = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+            #ifdef HELIOS_FAST_WATER
+            vec3 artLight = vWaterLight;
+            #ifdef HANDHELD_LIGHT
+            if (max(heldBlockLightValue, heldBlockLightValue2) > 0)
+                artLight = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+            #endif
+            #else
+            vec3 artLight = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+            #endif
 
             // Gate direct sunlight term by waterSky so underground cave waterfalls don't glow daytime-blue!
-            vec3 waterBody = mix(shallowCol, deepCol, depthMix) * (ambLight + vDirectCol * (0.28 * waterSky + 0.42 * effShadow) + artLight * 0.85);
+            vec3 waterBody = mix(shallowCol, deepCol, depthMix) * (ambLight + vDirectCol * (0.28 * waterSky + 0.42 * effShadow) + artLight * (0.85 * localLightScale(1.0, lmCoord.y, st.dayAmt)));
 
             // Anchored riverbed caustics (projected along sun angle & masked off vertical submerged walls!)
             // Derivatives computed outside dynamic depth branch for clean 2x2 quad differentials!
@@ -174,9 +193,29 @@ void main() {
                     reflCol = mix(caveRefl, ssr.rgb, ssr.a * 0.92);
                 } else {
                     vec3 reflDirW = reflect(worldDir, waterNormW);
-                    vec3 skyDir   = safeNormalize(vec3(reflDirW.x, max(reflDirW.y, 0.015), reflDirW.z), vec3(0.0, 1.0, 0.0));
+                    #ifdef HELIOS_FAST_WATER
+                    // A normalized reflection stays unit length. Project the
+                    // broad cloud field only where Fresnel makes it visible.
+                    float up = saturate(reflDirW.y);
+                    vec3 skyRefl = mix(vZenithCol, vHorizonCol, pow3(1.0 - up));
+                    float sc = saturate(dot(reflDirW, vSunDir));
+                    float s4 = sqr(sqr(sc));
+                    skyRefl += (0.13 * s4 + 0.47 * sqr(sqr(s4))) * vDirectCol * st.dayAmt;
+                    #if CLOUD_STYLE == 1
+                    if (fresnel > 0.10 && st.dayAmt > 0.01) {
+                        vec2 p = cloudPlane(reflDirW, cameraPosition, frameTimeCounter);
+                        float shape = filteredNoise(p);
+                        float density = cloudDensity(shape * 0.68 + 0.16, st.rainAmt);
+                        vec3 cloud = mix(vCloudDark, vCloudLit, 0.43 + shape * 0.44);
+                        float weight = smoothstep(0.10, 0.24, fresnel) * smoothstep(0.015, 0.21, up);
+                        skyRefl = mix(skyRefl, cloud, density * weight * 0.76 * st.dayAmt);
+                    }
+                    #endif
+                    #else
+                    vec3 skyDir = safeNormalize(vec3(reflDirW.x, max(reflDirW.y, 0.015), reflDirW.z), vec3(0.0, 1.0, 0.0));
                     bool needClouds = (fresnel * (1.0 - ssr.a) > 0.12) && (st.nightAmt < 0.85);
-                    vec3 skyRefl  = computeOverworldSky(skyDir, st, vZenithCol, vHorizonCol, vCloudLit, vCloudDark, cameraPosition, frameTimeCounter, false, needClouds);
+                    vec3 skyRefl = computeOverworldSky(skyDir, st, vZenithCol, vHorizonCol, vCloudLit, vCloudDark, cameraPosition, frameTimeCounter, false, needClouds);
+                    #endif
                     reflCol = mix(caveRefl, skyRefl, skyVis);
                     reflCol = mix(reflCol, ssr.rgb, ssr.a * 0.92);
                 }
@@ -184,7 +223,7 @@ void main() {
 
             // GGX Golden Sun / Moon Specular Sparkle (richer sunset gold shimmer!)
             float spec = ggxSunSpecular(waterNormW, -worldDir, st.lightDir, 0.052);
-            vec3 specCol = mix(vDirectCol, vDirectCol * vec3(1.18, 0.96, 0.78), st.sunsetAmt);
+            vec3 specCol = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt);
             vec3 sunSparkle = specCol * spec * effShadow * skyVis * 0.90;
 
             float shoreSoft = (isEyeInWater == 0) ? smoothstep(0.0, 0.14, waterDepth) : 1.0;
@@ -243,6 +282,7 @@ void main() {
     }
 
     // --- Ice, Stained Glass & Other Translucent Blocks ---
+    vec4 tex = texture(gtexture, texCoord);
     if (tex.a < max(alphaTestRef, 0.004)) discard;
     vec3 albedoLinear = toLinear(tex.rgb * vertColor.rgb);
 
