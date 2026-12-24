@@ -1,7 +1,8 @@
 # Helios GT - Português (Brasil)
 
 profile.ULTRA_LEVE=§bUltra-Leve
-profile.GT710_OTIMIZADO=§aOtimizado GT 710 (Padrão)
+profile.GT710_FLUIDO=§aGT 710 Fluido (Padrão)
+profile.GT710_OTIMIZADO=Otimizado GT 710 (Reflexos)
 profile.GT710_TURBO=§eGT 710 Turbo (Água Leve)
 profile.CINEMA=§dCinema (Prints)
 
@@ -31,6 +32,10 @@ option.ENTITY_SHADOWS.comment=Sua sombra fica ativa com Sombras Reais. Esta opç
 value.ENTITY_SHADOWS.0=Desligado
 value.ENTITY_SHADOWS.1=Ligado
 
+option.FAST_TERRAIN=Luz Leve no Terreno
+option.FAST_TERRAIN.comment=Interpola a luz entre os vértices. Requer chão molhado e luz nas folhas desligados.
+option.FAST_SKY=Céu Leve
+option.FAST_SKY.comment=Desenha o céu antes do terreno e simplifica a iluminação das nuvens.
 option.sunPathRotation=Inclinação do Sol
 suffix.sunPathRotation=°
 option.GODRAYS=Raios de Sol (Godrays)

@@ -1,6 +1,5 @@
 // Helios GT - Sky Basic Fragment Shader
-// Discards vanilla sky geometry; complete gapless sky + clouds render in deferred.fsh
-// AFTER opaque terrain (zero horizon gap & zero wasted sky/cloud overdraw behind hills/caves!).
+// The full-screen sky is rendered in prepare or deferred.
 
 #include "/lib/settings.glsl"
 

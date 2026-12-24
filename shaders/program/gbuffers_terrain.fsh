@@ -43,7 +43,14 @@ in vec3 playerPos;
 in vec3 worldNormal;
 flat in int matId;
 
-#ifdef DIM_OVERWORLD
+#ifdef HELIOS_VERTEX_LIGHT
+in vec3 vAmbient;
+in vec3 vSunFlux;
+flat in vec3 vLightDir;
+flat in vec3 vHorizonCol;
+flat in vec3 vTime;
+uniform float rainStrength;
+#elif defined(DIM_OVERWORLD)
 flat in vec3 vSunDir;
 flat in vec3 vLightDir;
 flat in vec3 vDirectCol;
@@ -66,7 +73,7 @@ void main() {
 
     // Single inversesqrt computes BOTH dist & worldDir (zero duplicate sqrt in shadow/fog!)
     float distSq   = dot(playerPos, playerPos);
-    #ifdef DIM_OVERWORLD
+    #if defined(DIM_OVERWORLD) && !defined(HELIOS_VERTEX_LIGHT)
         // Exact near-field path for stone and other ordinary blocks in
         // enclosed rooms. Preserve handheld light, block light and vanilla AO.
         // The regular path still handles emissives, fog and status effects.
@@ -85,7 +92,42 @@ void main() {
     float dist     = distSq * invDist;
     vec3  worldDir = playerPos * invDist;
 
-    #ifdef DIM_OVERWORLD
+    #ifdef HELIOS_VERTEX_LIGHT
+        float vis = smoothstep(0.60, 0.94, lmCoord.y);
+        #ifdef ENABLE_SHADOWS
+            // The sampler already fades toward skylight at the map edge.
+            bool foliage = (matId >= 10002 && matId <= 10007 && matId != 10005);
+            vis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, vLightDir,
+                                  gl_FragCoord.xy, lmCoord.y, foliage, false);
+        #endif
+        float ao = mix(0.35, 1.0, saturate(vanillaAO));
+        float side = 1.0 - (0.10 + 0.08 * vTime.x) * abs(wNorm.x);
+        vec3 base = caveAmbient(wNorm.y * 0.5 + 0.5, side, nightVision);
+        vec3 natural = vAmbient + base * ao + vSunFlux * mix(1.0, vis, SHADOW_STRENGTH);
+        vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+        vec3 lit = albedoLinear * warm * (0.75 + 0.25 * ao);
+        if (vTime.x < 0.98) {
+            float blue = (1.0 - vTime.x) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
+            lit += natural * mix(albedoLinear, luma(albedoLinear) * vec3(0.88, 0.96, 1.12), blue * 0.32);
+        } else {
+            lit += albedoLinear * natural;
+        }
+        lit = applyEmission(lit, albedoLinear, matId);
+        if (dist > min(16.0, far * 0.70) || isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001) {
+            float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+            SkyTime st;
+            st.dayAmt = vTime.x;
+            st.nightAmt = 1.0 - vTime.x;
+            st.sunsetAmt = vTime.y;
+            st.rainAmt = rainStrength;
+            st.lightDir = vLightDir;
+            st.sunDir = vLightDir * (vTime.z >= 0.0 ? 1.0 : -1.0);
+            st.moonDir = -st.sunDir;
+            st.sunHeight = vTime.z;
+            lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
+        }
+        fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+    #elif defined(DIM_OVERWORLD)
         SkyTime st;
         st.sunDir    = vSunDir;
         st.moonDir   = -vSunDir;

@@ -15,6 +15,14 @@ O nome **Helios GT** tem triplo sentido:
 
 O pacote usa GLSL 3.30 com Iris e Sodium.
 
+### Mudanças na v1.2
+
+O novo perfil **GT 710 Fluido** abre com luz do dia mais suave, céu azul mais profundo e vegetação menos amarelada. As bases das plantas escurecem gradualmente. As sombras reais do jogador e do terreno continuam ativas.
+
+A luz difusa é calculada nos vértices do terreno. As sombras, a luz de itens na mão e os minérios luminosos continuam em resolução nativa. O céu é desenhado antes da geometria. Para usar o caminho anterior, desative **Céu Leve** e **Luz Leve no Terreno**.
+
+Para recuperar os reflexos de árvores e construções na água, selecione **Otimizado GT 710 (Reflexos)**.
+
 ### Mudanças na v1.1
 
 - O céu visto pela saída de uma caverna mantém a cor do horário. A luz local ainda controla a neblina subterrânea e a água.
@@ -32,7 +40,7 @@ O pacote usa GLSL 3.30 com Iris e Sodium.
 - **Raios de Sol (Godrays) com Early-Out:** Feixes dourados atravessando copas e montanhas — desligados automaticamente em cavernas (`eyeBrightnessSmooth`) e quando o sol está atrás da câmera.
 - **Água Realista:** Ondas animadas com LOD de distância, absorção de cor por profundidade (Beer-Lambert), cáusticas projetadas no fundo sem esticar em paredes, brilho especular GGX, reflexos Screen-Space (SSR) em meia resolução, refração opcional e Janela de Snell debaixo d'água.
 - **Noites e Cavernas Atmosféricas:** Meia-noite estrelada de verdade com **efeito Purkinje** sutil (luar frio natural longe de fogueiras), **gradiente térmico de fogo** em tochas/lanternas/lava (núcleo creme-dourado virando âmbar quente), luz dinâmica na mão 100% na GPU e minérios brilhantes.
-- **Suporte Completo:** Overworld, **Nether**, **The End** (incluindo *End Flash*), chuva com chão molhado reflexivo, SSS em folhagem + vento opcional, compatibilidade com Cegueira/Escuridão e **44 opções traduzidas** em **Português (BR)** e **Inglês (US)**.
+- **Suporte Completo:** Overworld, **Nether**, **The End** (incluindo *End Flash*), chuva com chão molhado reflexivo, SSS em folhagem + vento opcional, compatibilidade com Cegueira/Escuridão e **opções traduzidas** em **Português (BR)** e **Inglês (US)**.
 
 ---
 
@@ -41,7 +49,8 @@ O pacote usa GLSL 3.30 com Iris e Sodium.
 | Perfil | Ideal Para | Destaques |
 |---|---|---|
 | **Ultra Leve** (`ULTRA_LEVE`) | Intel HD / UHD, notebooks antigos | Sem sombras/godrays; mantém AgX, bloom L2, água com SSR, céu e nuvens |
-| **Otimizado GT 710** (`GT710_OTIMIZADO`, *Padrão*) | GT 710 / 730 / 1030, Vega/Radeon/Iris integradas | Sombras reais `512px` 32 m (1-tap HW PCF), godrays, SSR, cáusticas, SSS, chão molhado, AgX Punchy |
+| **GT 710 Fluido** (`GT710_FLUIDO`, *Padrão*) | Prioridade para fluidez | Sombras de 24 m, luz por vértice, ondas e reflexo do céu. Bloom, raios solares, SSR e cáusticas desligados |
+| **Otimizado GT 710** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris integradas | Sombras reais `512px` 32 m (1-tap HW PCF), godrays, SSR, cáusticas, SSS, chão molhado, AgX Punchy |
 | **GT 710 Turbo** (`GT710_TURBO`) | Prioridade para fluidez perto de água | Mantém as sombras de 32 m, o céu refletido e as ondas. Desativa reflexos de objetos na água (SSR) e cáusticas |
 | **Cinema** (`CINEMA`) | GPUs GTX / RTX / RX e capturas | Sombras `1024px` 96m (4-tap PCF), sombra de grama/entidades, godrays 10 amostras, SSR 12 passos, refração e vento |
 
@@ -49,7 +58,7 @@ O pacote usa GLSL 3.30 com Iris e Sodium.
 
 ## 📊 Medições no jogo com a v1.0 (GeForce GT 710 1 GB DDR3)
 
-Os números abaixo são registros da v1.0. O desempenho da v1.1 no jogo ainda precisa ser medido nas mesmas condições.
+Os números abaixo são registros da v1.0. O desempenho da v1.2 no jogo ainda precisa ser medido nas mesmas condições.
 - **GPU de Referência:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · CPU 4 núcleos · resolução classe 720p
 - **Ambiente:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · Distância de Renderização **8** · Singleplayer · Perfil **`GT710_OTIMIZADO`** (com sombras reais ligadas)
 
@@ -74,9 +83,9 @@ Os números abaixo são registros da v1.0. O desempenho da v1.1 no jogo ainda pr
 
 ## 🔧 Instalação
 
-1. Baixe **`Helios GT v1.1.zip`** (requer **Iris Shaders** + OpenGL **3.30+**, Minecraft **1.21.4 – 26.4.1+**).
+1. Baixe **`Helios GT v1.2.zip`** (requer **Iris Shaders** + OpenGL **3.30+**, Minecraft **1.21.4 – 26.4.1+**).
 2. Coloque o arquivo `.zip` dentro da pasta `.minecraft/shaderpacks/` (sem extrair).
-3. No jogo, acesse **Opções → Gráficos → Pacotes de Shaders**, escolha **`Helios GT v1.1.zip`** e clique em **Aplicar**.
+3. No jogo, acesse **Opções → Gráficos → Pacotes de Shaders**, escolha **`Helios GT v1.2.zip`** e clique em **Aplicar**.
 
 ---
 

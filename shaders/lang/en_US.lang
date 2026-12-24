@@ -1,7 +1,8 @@
 # Helios GT - English (US)
 
 profile.ULTRA_LEVE=§bUltra-Light
-profile.GT710_OTIMIZADO=§aGT 710 Optimized (Default)
+profile.GT710_FLUIDO=§aGT 710 Smooth (Default)
+profile.GT710_OTIMIZADO=GT 710 Optimized (Reflections)
 profile.GT710_TURBO=§eGT 710 Turbo (Light Water)
 profile.CINEMA=§dCinema (Screenshots)
 
@@ -28,6 +29,10 @@ option.ENTITY_SHADOWS.comment=Dynamic Shadows includes your own shadow. This add
 value.ENTITY_SHADOWS.0=Off
 value.ENTITY_SHADOWS.1=On
 
+option.FAST_TERRAIN=Fast Terrain Lighting
+option.FAST_TERRAIN.comment=Interpolates light between vertices. Requires Wet Ground and Foliage SSS to be off.
+option.FAST_SKY=Fast Sky
+option.FAST_SKY.comment=Draws the sky before terrain and simplifies cloud shading.
 option.sunPathRotation=Sun Tilt Angle
 suffix.sunPathRotation=°
 option.GODRAYS=Sun Shafts (Godrays)

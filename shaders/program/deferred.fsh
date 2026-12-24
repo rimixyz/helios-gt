@@ -6,8 +6,10 @@
 #include "/lib/common.glsl"
 #include "/lib/sky.glsl"
 
+#ifndef HELIOS_SKY_FIRST
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
+#endif
 
 uniform float nightVision;
 uniform float blindness;
@@ -38,6 +40,7 @@ flat in vec4 vSkyParams;
 layout(location = 0) out vec4 outColor;
 
 void main() {
+    #ifndef HELIOS_SKY_FIRST
     float depth = texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).r;
 
     // Terrain / solid / entity pixel: immediate fast passthrough with zero sky ALU!
@@ -53,6 +56,7 @@ void main() {
         return;
     }
 
+    #endif
     vec3 worldDir = safeNormalize(vWorldRay, vec3(0.0, 0.0, -1.0));
 
     vec3 sky;
@@ -96,5 +100,5 @@ void main() {
         sky = mix(sky, vec3(0.004, 0.004, 0.008), saturate(darkEffect));
     }
 
-    outColor = vec4(sanitizeHDR(sky), 1.0);
+    outColor = vec4(max(sky, vec3(0.0)), 1.0);
 }

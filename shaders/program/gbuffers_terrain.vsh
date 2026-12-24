@@ -25,7 +25,13 @@ out vec3 playerPos;
 out vec3 worldNormal;
 flat out int matId;
 
-#ifdef DIM_OVERWORLD
+#ifdef HELIOS_VERTEX_LIGHT
+out vec3 vAmbient;
+out vec3 vSunFlux;
+flat out vec3 vLightDir;
+flat out vec3 vHorizonCol;
+flat out vec3 vTime;
+#elif defined(DIM_OVERWORLD)
 flat out vec3 vSunDir;
 flat out vec3 vLightDir;
 flat out vec3 vDirectCol;
@@ -41,6 +47,21 @@ void main() {
     vanillaAO = gl_Color.a;
 
     matId = int(mc_Entity.x + 0.5);
+
+    #ifdef DIM_OVERWORLD
+    // Apply the cooler meadow tint only to green biome colors. Neutral
+    // faces, wood and torchlight retain their own palette.
+    float green = saturate((tintColor.g - max(tintColor.r, tintColor.b)) * 5.0);
+    tintColor *= vec3(1.0) + green * vec3(-0.155, -0.025, 0.17);
+    #ifndef TERRAIN_SOLID
+    // Darken plant roots without another texture sample or grass shadow draw.
+    if (matId == 10003 || matId == 10004 || matId == 10006) {
+        float top = float(gl_MultiTexCoord0.y < mc_midTexCoord.y);
+        float height = (matId == 10003) ? top : 0.5 * (top + float(matId == 10006));
+        vanillaAO *= mix(0.48, 1.0, height);
+    }
+    #endif
+    #endif
 
     vec4 viewPos = gl_ModelViewMatrix * gl_Vertex;
     vec3 pPos    = mat3(gbufferModelViewInverse) * viewPos.xyz + gbufferModelViewInverse[3].xyz;
@@ -71,12 +92,37 @@ void main() {
 
     #ifdef DIM_OVERWORLD
         SkyTime st  = computeSkyTime(sunPosition, moonPosition, shadowLightPosition, gbufferModelViewInverse, rainStrength);
+        #ifdef HELIOS_VERTEX_LIGHT
+        // Interpolate diffuse light across block faces, keeping shadow tests,
+        // emissives, local lights and the texture atlas at full pixel detail.
+        vLightDir = st.lightDir;
+        vHorizonCol = getHorizonColor(st);
+        vTime = vec3(st.dayAmt, st.sunsetAmt, st.sunHeight);
+        float hemi = gl_Normal.y * 0.5 + 0.5;
+        float side = 1.0 - (0.10 + st.dayAmt * 0.08) * abs(gl_Normal.x);
+        vec3 bounce = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS, vec3(0.15, 0.13, 0.10), st.dayAmt);
+        vec3 skyLight = mix(getZenithColor(st), vHorizonCol, 0.45);
+        float scale = mix(0.52, 0.38, st.dayAmt * SHADOW_STRENGTH);
+        scale = mix(scale, 0.62, st.rainAmt * 0.8);
+        float ao = mix(0.35, 1.0, saturate(vanillaAO));
+        vAmbient = mix(bounce, skyLight, 0.25 + 0.75 * hemi) * (side * scale * sqr(lmCoord.y) * ao);
+        float ndl = dot(gl_Normal, vLightDir);
+        float diffuse = max(ndl, 0.0) * smoothstep(0.015, 0.11, ndl);
+        #ifndef TERRAIN_SOLID
+            if (matId == 10002 || matId == 10003 || matId == 10004 || matId == 10006 || matId == 10007)
+                diffuse = saturate(ndl * 0.55 + 0.45);
+        #endif
+        float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);
+        vSunFlux = (getSunLightColor(st) + getMoonLightColor(st)) *
+            (diffuse * directAO * smoothstep(0.14, 0.63, lmCoord.y));
+        #else
         vSunDir     = st.sunDir;
         vLightDir   = st.lightDir;
         vDirectCol  = getSunLightColor(st) + getMoonLightColor(st);
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
+        #endif
     #endif
 
     gl_Position = gl_ProjectionMatrix * viewPos;

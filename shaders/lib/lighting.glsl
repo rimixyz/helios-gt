@@ -148,6 +148,25 @@ vec3 caveAmbient(float hemi, float wallContrast, float nightVis) {
     return floorLight * ((0.84 + 0.26 * hemi) * wallContrast) + vec3(0.45, 0.50, 0.58) * nightVis;
 }
 
+vec3 applyEmission(vec3 lit, vec3 albedoLinear, int matId) {
+    if (matId >= 10010) {
+        if (matId == 10010) {
+            lit = max(lit, albedoLinear * vec3(2.60, 2.05, 1.45));
+        } else if (matId == 10011) {
+            lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
+        }
+        #ifdef EMISSIVE_ORES
+        else if (matId == 10012) {
+            float chroma = max(max(albedoLinear.r, albedoLinear.g), albedoLinear.b) - min(min(albedoLinear.r, albedoLinear.g), albedoLinear.b);
+            float oreMask = smoothstep(0.05, 0.22, chroma) + smoothstep(0.45, 0.75, luma(albedoLinear)) * 0.35;
+            lit += albedoLinear * saturate(oreMask) * 1.15;
+        }
+        #endif
+    }
+
+    return lit;
+}
+
 // Main Overworld surface lighting (accepts precomputed vertex-hoisted sky/direct colors!)
 vec3 shadeOverworldSurface(
     vec3 albedoLinear,
@@ -189,7 +208,7 @@ vec3 shadeOverworldSurface(
 
     // Hemisphere ambient lighting + subtle 10% architectural X-wall contrast for crisp 3D depth in shadows/caves!
     float hemi = worldNormal.y * 0.5 + 0.5;
-    float wallContrast = 1.0 - 0.10 * abs(worldNormal.x);
+    float wallContrast = 1.0 - (0.10 + dayAmt * 0.08) * abs(worldNormal.x);
     vec3 skyTopAmb = mix(zenithCol, horizonCol, 0.45);
     vec3 groundAmb = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS, vec3(0.15, 0.13, 0.10), dayAmt);
     vec3 ambColor  = mix(groundAmb, skyTopAmb, mix(0.25, 1.0, hemi)) * wallContrast;
@@ -228,8 +247,10 @@ vec3 shadeOverworldSurface(
     vec3 artLight = computeArtificialLight(blockLight, playerPos, worldNormal, held1, held2, timeSec);
 
     float aoAmt = mix(0.35, 1.0, saturate(vanillaAO));
+    // Strengthen daylight contact shading while retaining the cave floor.
+    float sunAO = mix(0.65 - 0.40 * dayAmt, 1.0, aoAmt);
     vec3 naturalLight = (skyAmbient + caveFloor) * aoAmt
-                      + directLight * mix(0.65, 1.0, aoAmt);
+                      + directLight * sunAO;
     vec3 warmLight    = artLight * mix(0.75, 1.0, aoAmt);
 
     // Subtle Purkinje shift at night away from warm torches: turns neon-green midnight grass into cinematic moonlight!
@@ -248,19 +269,9 @@ vec3 shadeOverworldSurface(
             float NdotV = max(dot(worldNormal, -worldDir), 0.02);
             float f = fresnelSchlick(NdotV, 0.04) * 0.35 * smoothstep(0.1, 0.7, skyLight);
             lit = mix(lit, mix(horizonCol, zenithCol, 0.4), f);
-        } else if (matId == 10010) {
-            lit = max(lit, albedoLinear * vec3(2.60, 2.05, 1.45));
-        } else if (matId == 10011) {
-            lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
         }
-        #ifdef EMISSIVE_ORES
-        else if (matId == 10012) {
-            float chroma = max(max(albedoLinear.r, albedoLinear.g), albedoLinear.b) - min(min(albedoLinear.r, albedoLinear.g), albedoLinear.b);
-            float oreMask = smoothstep(0.05, 0.22, chroma) + smoothstep(0.45, 0.75, luma(albedoLinear)) * 0.35;
-            lit += albedoLinear * saturate(oreMask) * 1.15;
-        }
-        #endif
     }
+    lit = applyEmission(lit, albedoLinear, matId);
 
     return lit;
 }

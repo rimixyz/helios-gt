@@ -20,10 +20,18 @@ The name **Helios GT** carries a triple meaning:
 
 The shader pack uses GLSL 3.30 with Iris and Sodium.
 
+### Changes in v1.2
+
+The new **GT 710 Smooth** default softens daylight, deepens the blue sky and reduces yellow tones in foliage. Plant roots darken gradually. Terrain and player shadows remain enabled.
+
+Terrain vertices carry diffuse lighting. Shadow tests, handheld lights and emissive ores still run at native resolution. The sky draws before geometry. Disable **Fast Sky** and **Fast Terrain Lighting** to use the previous rendering paths.
+
+Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and buildings in water.
+
 ### Changes in v1.1
 
 - Sky visible through cave entrances follows the time of day. Local skylight still affects underground fog and water.
-- Both GT 710 profiles include the player's sun and moon shadow. The other entity shadows option controls mobs and other players.
+- GT 710 profiles include the player's sun and moon shadow. The other entity shadows option controls mobs and other players.
 - Bloom filtering and sun shafts run at one quarter of the screen width and height. The main image stays at native resolution.
 - Caves have a more neutral ambient light. Held items have a minimum fill light, and sun shafts fade near foreground walls.
 
@@ -38,7 +46,7 @@ The shader pack uses GLSL 3.30 with Iris and Sodium.
 - **Realistic Water & Reflections:** Multi-wave animated normals with distance LOD, Beer-Lambert depth absorption, sun-projected riverbed caustics (masked cleanly off vertical walls), GGX golden specular sparkle, long-range half-res Screen-Space Reflections (SSR), optional refraction, and underwater Snell's Window.
 - **Atmospheric Nights & Caves:** True starry midnight skies with a subtle **Purkinje shift** so moonlight feels cool and natural while torches, campfires, lanterns, and lava pop with a **blackbody warm-to-amber firelight gradient**.
 - **Gameplay Essentials Included:** GPU dynamic handheld lighting (zero chunk rebuilds!), subtle emissive ores, rain-wet reflective ground, foliage subsurface scattering (SSS) & optional waving foliage, Blindness/Darkness compatibility, and custom **Nether** & **The End** atmospheres (with End Flash support).
-- **44 Customizable Options** fully localized in **English (`en_US`)** and **Brazilian Portuguese (`pt_BR`)**.
+- **Customizable options** fully localized in **English (`en_US`)** and **Brazilian Portuguese (`pt_BR`)**.
 
 ---
 
@@ -47,7 +55,8 @@ The shader pack uses GLSL 3.30 with Iris and Sodium.
 | Profile | Best For | Highlights |
 |---|---|---|
 | **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops | Shadows & godrays off, full AgX + L2 bloom + SSR water + sky & clouds |
-| **GT 710 Optimized** (`GT710_OTIMIZADO`, *Default*) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, AgX Punchy |
+| **GT 710 Smooth** (`GT710_FLUIDO`, *Default*) | Low frame times | 24 m shadows, vertex lighting, waves and reflected sky. Bloom, sun shafts, SSR and caustics off |
+| **GT 710 Optimized** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, AgX Punchy |
 | **GT 710 Turbo** (`GT710_TURBO`) | Better frame times around water | Keeps 32 m shadows, reflected sky and waves. Disables screen-space reflections of objects and caustics |
 | **Cinema** (`CINEMA`) | GTX / RTX / RX GPUs & screenshots | `1024px` 96m 4-tap rotated PCF shadows, grass & entity shadows, 10-sample godrays, 12-step SSR, water refraction, waving foliage |
 
@@ -55,7 +64,7 @@ The shader pack uses GLSL 3.30 with Iris and Sodium.
 
 ## 📊 In-game results for v1.0 (GeForce GT 710 1 GB DDR3)
 
-These are observations from v1.0. In-game performance for v1.1 has yet to be measured under the same conditions.
+These are observations from v1.0. In-game performance for v1.2 has yet to be measured under the same conditions.
 - **Reference GPU:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · 4-core CPU · 720p-class resolution
 - **Setup:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · View Distance **8** · Singleplayer · Profile: **`GT710_OTIMIZADO`** (real-time shadows ON)
 
@@ -84,9 +93,9 @@ To get the absolute most out of **Helios GT** on low-end or integrated GPUs:
 - **Minecraft Java Edition:** `1.21.4` – `26.4.1+`
 - **Shader Loader:** **Iris Shaders** (recommended with **Sodium**) · OpenGL **3.30** or newer
 - **Install:**
-  1. Download **`Helios GT v1.1.zip`**.
+  1. Download **`Helios GT v1.2.zip`**.
   2. Place the `.zip` file inside your `.minecraft/shaderpacks/` folder (do **not** extract it).
-  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.1.zip`**, and click **Apply**.
+  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.2.zip`**, and click **Apply**.
 
 ---
 

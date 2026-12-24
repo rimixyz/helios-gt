@@ -9,38 +9,40 @@
 // --- Shadows ---
 #define ENABLE_SHADOWS
 const int   shadowMapResolution = 512;  // [512 1024 2048]
-const float shadowDistance      = 32.0; // [32.0 40.0 48.0 64.0 80.0 96.0 128.0]
+const float shadowDistance      = 24.0; // [24.0 32.0 40.0 48.0 64.0 80.0 96.0 128.0]
 #define SHADOW_QUALITY 0 // [0 1 2]
-#define SHADOW_STRENGTH 0.88 // [0.40 0.50 0.60 0.70 0.75 0.80 0.85 0.88 0.90 0.95 1.00]
+#define SHADOW_STRENGTH 0.95 // [0.40 0.50 0.60 0.70 0.75 0.80 0.85 0.88 0.90 0.95 1.00]
 // #define PIXELATED_SHADOWS
 // #define GRASS_SHADOWS
 #define ENTITY_SHADOWS 0 // [0 1]
 
 // --- Sky & Atmosphere ---
 const float sunPathRotation = -32.0; // [-60.0 -45.0 -38.0 -32.0 -25.0 -15.0 0.0 15.0 25.0 32.0 45.0]
-#define GODRAYS
+#define FAST_SKY
+// #define GODRAYS
 #define GODRAYS_STRENGTH 0.85 // [0.20 0.40 0.60 0.75 0.85 1.00 1.25 1.50]
 #define GODRAYS_SAMPLES 5 // [4 5 6 8 10 12]
 #define CLOUD_STYLE 1 // [0 1 2]
-#define CLOUD_COVERAGE 0.52 // [0.25 0.35 0.42 0.48 0.52 0.58 0.65 0.75]
-#define CLOUD_BRIGHTNESS 1.05 // [0.70 0.85 0.95 1.00 1.05 1.15 1.25 1.40]
+#define CLOUD_COVERAGE 0.58 // [0.25 0.35 0.42 0.48 0.52 0.58 0.65 0.75]
+#define CLOUD_BRIGHTNESS 0.95 // [0.70 0.85 0.95 1.00 1.05 1.15 1.25 1.40]
 #define ATMOSPHERIC_FOG
-#define FOG_DENSITY 1.00 // [0.40 0.60 0.80 1.00 1.25 1.50 2.00]
+#define FOG_DENSITY 0.80 // [0.40 0.60 0.80 1.00 1.25 1.50 2.00]
 #define BORDER_FOG
 #define STARS_STRENGTH 1.00 // [0.00 0.50 0.75 1.00 1.25 1.50 2.00]
 
 // --- Water & Reflections ---
-#define WATER_SSR
+// #define WATER_SSR
 #define SSR_STEPS 6 // [4 6 8 10 12 16]
 #define WATER_WAVES
 #define WATER_WAVE_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 1.75]
 // #define WATER_REFRACTION
-#define WATER_CAUSTICS
+// #define WATER_CAUSTICS
 #define WATER_CLARITY 1.00 // [0.50 0.75 1.00 1.25 1.50 1.75]
-#define WET_GROUND_RAIN
+// #define WET_GROUND_RAIN
 
 // --- Lighting & Foliage ---
-#define FOLIAGE_SSS
+#define FAST_TERRAIN
+// #define FOLIAGE_SSS
 // #define WAVING_FOLIAGE
 #define HANDHELD_LIGHT
 #define TORCH_WARMTH 1.00 // [0.50 0.75 1.00 1.25 1.50]
@@ -51,11 +53,11 @@ const float sunPathRotation = -32.0; // [-60.0 -45.0 -38.0 -32.0 -25.0 -15.0 0.0
 
 // --- Camera & Post Processing ---
 #define TONEMAP_MODE 1 // [1 2 3]
-#define BLOOM_GLOW
+// #define BLOOM_GLOW
 #define BLOOM_STRENGTH 0.38 // [0.10 0.20 0.30 0.38 0.50 0.65 0.80 1.00]
 #define EXPOSURE 1.12 // [0.75 0.85 0.95 1.00 1.06 1.12 1.20 1.30 1.45 1.60]
 #define SATURATION 1.00 // [0.70 0.85 0.95 1.00 1.06 1.12 1.20 1.30]
-#define VIBRANCE 1.08 // [0.80 0.90 1.00 1.08 1.10 1.18 1.28 1.40 1.55]
+#define VIBRANCE 1.10 // [0.80 0.90 1.00 1.08 1.10 1.18 1.28 1.40 1.55]
 #define CONTRAST 1.02 // [0.85 0.92 0.98 1.00 1.02 1.04 1.08 1.14 1.20]
 // #define VIGNETTE
 #define DITHERING
@@ -67,5 +69,12 @@ const float ambientOcclusionLevel    = 1.0;
 const float wetnessHalflife          = 90.0;
 const float drynessHalflife          = 140.0;
 const float eyeBrightnessHalflife    = 6.0;
+
+// Rain reflections and foliage scattering require per-pixel light.
+#ifdef FAST_TERRAIN
+    #if defined(DIM_OVERWORLD) && !defined(WET_GROUND_RAIN) && !defined(FOLIAGE_SSS)
+        #define HELIOS_VERTEX_LIGHT
+    #endif
+#endif
 
 #endif // HELIOS_SETTINGS_GLSL
