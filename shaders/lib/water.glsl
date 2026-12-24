@@ -73,7 +73,7 @@ float ggxSunSpecular(vec3 N, vec3 V, vec3 L, float roughness) {
 }
 
 #ifdef WATER_SSR
-// Long-range Screen-Space Reflections reading half-res colortex1 + depthtex1
+// Long-range Screen-Space Reflections reading half-res colortex4 + depthtex1
 // Near-plane guarded, view-space Z thickness checked in both march & binary refine!
 vec4 traceWaterSSR(
     sampler2D colorBuf,
@@ -82,81 +82,66 @@ vec4 traceWaterSSR(
     vec3 normalView,
     mat4 proj,
     mat4 projInv,
-    vec2 fragCoordXY
+    vec2 fragCoordXY,
+    vec3 screenPos
 ) {
-    vec3 viewDir = safeNormalize(viewPos, vec3(0.0, 0.0, -1.0));
-    vec3 reflDir = reflect(viewDir, normalView);
+    float invDist = inversesqrt(max(dot(viewPos, viewPos), 1e-6));
+    vec3 reflDir = reflect(viewPos * invDist, normalView);
+    if (reflDir.z >= 0.08) return vec4(0.0);
 
-    if (reflDir.z > 0.08) return vec4(0.0);
-
-    float startDist = length(viewPos);
-    float stepLen = clamp(startDist * 0.06, 0.35, 2.8);
-    float grow    = (SSR_STEPS <= 6) ? 1.72 : (SSR_STEPS <= 8) ? 1.56 : 1.42;
-    float jitter  = ign(fragCoordXY);
-
-    vec3 rayPos  = viewPos + reflDir * (stepLen * (0.35 + 0.65 * jitter));
-    vec3 prevPos = viewPos;
+    // For a perspective camera, clip.w = -view.z. Move along a projected
+    // homogeneous ray, so only a divide is needed to recover each screen hit.
+    vec4 origin = vec4(screenPos, 1.0) * (-viewPos.z);
+    vec4 delta = proj * vec4(reflDir, 0.0);
+    delta.xyz = (delta.xyz + delta.w) * 0.5;
+    float stepLen = clamp(0.06 / invDist, 0.35, 2.8);
+    float grow = (SSR_STEPS <= 4) ? 2.25 : (SSR_STEPS <= 6) ? 1.72 : (SSR_STEPS <= 8) ? 1.56 : 1.42;
+    float t = stepLen * (0.35 + 0.65 * ign(fragCoordXY));
+    float prev = 0.0;
+    vec2 hitScreen = vec2(0.0);
     bool hit = false;
-    vec3 hitScreen = vec3(0.0);
-    float hitMaxThick = 2.0;
-
+    float maxThick = 0.0;
     for (int i = 0; i < SSR_STEPS; i++) {
-        // Near-plane guard prevents clip.w sign flip glitches
-        if (rayPos.z >= -0.05) break;
-
-        vec3 sp = viewToScreen(rayPos, proj);
-        if (sp.x < 0.0 || sp.x > 1.0 || sp.y < 0.0 || sp.y > 1.0 || sp.z < 0.0 || sp.z > 1.0) {
-            break;
-        }
-
-        float sceneDepth = texture(depthBuf, sp.xy).r;
-        if (sceneDepth < 0.9999 && sp.z > sceneDepth) {
-            float sceneViewZ = screenDepthToViewZ(sceneDepth, projInv);
-            float thickness = sceneViewZ - rayPos.z;
-            float maxThick = max(stepLen * 2.2, 1.8);
+        vec4 ray = origin + delta * t;
+        if (ray.w < 0.05) break;
+        vec3 sp = ray.xyz / ray.w;
+        if (any(lessThan(sp, vec3(0.0))) || any(greaterThan(sp, vec3(1.0)))) break;
+        float sd = textureLod(depthBuf, sp.xy, 0.0).r;
+        if (sd < min(0.9999, sp.z)) {
+            float thickness = screenDepthToViewZ(sd, projInv) + ray.w;
+            maxThick = max(stepLen * 2.2, 1.8);
             if (thickness > 0.0 && thickness < maxThick) {
+                hitScreen = sp.xy;
                 hit = true;
-                hitScreen = sp;
-                hitMaxThick = maxThick;
                 break;
             }
         }
-
-        prevPos = rayPos;
+        prev = t;
         stepLen *= grow;
-        rayPos += reflDir * stepLen;
+        t += stepLen;
     }
-
     if (!hit) return vec4(0.0);
 
-    // 2 binary refinement steps with thickness guard (faster on GT 710, crisp with half-res colortex4!)
-    vec3 a = prevPos;
-    vec3 b = rayPos;
-    for (int j = 0; j < 2; j++) {
-        vec3 mid = (a + b) * 0.5;
-        if (mid.z >= -0.05) { a = mid; continue; }
-        vec3 sp = viewToScreen(mid, proj);
-        float sd = texture(depthBuf, sp.xy).r;
-        if (sd < 0.9999 && sp.z > sd) {
-            float svz = screenDepthToViewZ(sd, projInv);
-            float th = svz - mid.z;
-            if (th > 0.0 && th < hitMaxThick) {
-                b = mid;
-                hitScreen = sp;
-            } else {
-                a = mid;
-            }
+    // The valid endpoints are on the same side of the near plane.
+    const int refinements = (SSR_STEPS <= 6) ? 1 : 2;
+    for (int j = 0; j < refinements; j++) {
+        float mid = (prev + t) * 0.5;
+        vec4 ray = origin + delta * mid;
+        vec3 sp = ray.xyz / ray.w;
+        float sd = textureLod(depthBuf, sp.xy, 0.0).r;
+        if (sd < min(0.9999, sp.z) && screenDepthToViewZ(sd, projInv) + ray.w < maxThick) {
+            t = mid;
+            hitScreen = sp.xy;
         } else {
-            a = mid;
+            prev = mid;
         }
     }
 
-    if (texture(depthBuf, hitScreen.xy).r >= 0.9999) return vec4(0.0);
+    // hitScreen was already depth-tested on every path that assigns it.
+    vec2 edge = smoothstep(0.0, 0.11, min(hitScreen, 1.0 - hitScreen));
+    float fade = edge.x * edge.y * (1.0 - smoothstep(-0.15, 0.08, reflDir.z));
 
-    vec2 edge = smoothstep(0.0, 0.11, hitScreen.xy) * smoothstep(1.0, 0.89, hitScreen.xy);
-    float fade = saturate(edge.x * edge.y) * smoothstep(0.08, -0.15, reflDir.z);
-
-    vec3 reflColor = sanitizeHDR(texture(colorBuf, hitScreen.xy).rgb);
+    vec3 reflColor = sanitizeHDR(textureLod(colorBuf, hitScreen, 0.0).rgb);
     return vec4(reflColor, fade);
 }
 #endif

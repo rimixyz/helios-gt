@@ -1,4 +1,4 @@
-// Helios GT - Composite Half-Res Bloom Prefilter Vertex Shader
+// Helios GT - Bloom Prefilter Vertex Shader
 
 #include "/lib/settings.glsl"
 

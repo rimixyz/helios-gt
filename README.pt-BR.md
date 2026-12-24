@@ -13,7 +13,14 @@ O nome **Helios GT** tem triplo sentido:
 - **Hélio (He)** — um dos elementos mais leves do universo (batizado a partir de *Helios* por ter sido descoberto primeiro na luz do Sol), refletindo o foco obsessivo em leveza.
 - **GT** — afinado diretamente em uma **NVIDIA GeForce GT 710 (1 GB DDR3)**, provando que não é preciso uma RTX para jogar com iluminação realista, água reflexiva e cores fílmicas.
 
-**Código GLSL 3.30 100% autoral**, escrito do zero para **Iris + Sodium**, consumindo apenas ~10,5 MB de VRAM em render targets e validado com **0 erros e 0 avisos** em todas as 450 combinações de perfis e dimensões.
+O pacote usa GLSL 3.30 com Iris e Sodium.
+
+### Mudanças na v1.1
+
+- O céu visto pela saída de uma caverna mantém a cor do horário. A luz local ainda controla a neblina subterrânea e a água.
+- Os perfis GT 710 projetam a sombra do jogador com o sol e a lua. A opção de sombras de outras entidades controla criaturas e outros jogadores.
+- O filtro de bloom e os raios solares usam um quarto da largura e da altura da tela. A imagem principal continua em resolução nativa.
+- A luz ambiente nas cavernas ficou mais neutra. A mão e os itens ganharam iluminação mínima, e os raios solares perdem força perto das paredes.
 
 ---
 
@@ -33,15 +40,16 @@ O nome **Helios GT** tem triplo sentido:
 
 | Perfil | Ideal Para | Destaques |
 |---|---|---|
-| **Ultra Leve** (`ULTRA_LEVE`) | Intel HD / UHD, notebooks antigos, 60+ FPS | Sem sombras/godrays; mantém AgX, bloom L2, água com SSR, céu e nuvens |
-| **Otimizado GT 710** (`GT710_OTIMIZADO`, *Padrão*) | GT 710 / 730 / 1030, Vega/Radeon/Iris integradas | Sombras reais `512px` 48m (1-tap HW PCF), godrays, SSR, cáusticas, SSS, chão molhado, AgX Punchy |
+| **Ultra Leve** (`ULTRA_LEVE`) | Intel HD / UHD, notebooks antigos | Sem sombras/godrays; mantém AgX, bloom L2, água com SSR, céu e nuvens |
+| **Otimizado GT 710** (`GT710_OTIMIZADO`, *Padrão*) | GT 710 / 730 / 1030, Vega/Radeon/Iris integradas | Sombras reais `512px` 32 m (1-tap HW PCF), godrays, SSR, cáusticas, SSS, chão molhado, AgX Punchy |
+| **GT 710 Turbo** (`GT710_TURBO`) | Prioridade para fluidez perto de água | Mantém as sombras de 32 m, o céu refletido e as ondas. Desativa reflexos de objetos na água (SSR) e cáusticas |
 | **Cinema** (`CINEMA`) | GPUs GTX / RTX / RX e capturas | Sombras `1024px` 96m (4-tap PCF), sombra de grama/entidades, godrays 10 amostras, SSR 12 passos, refração e vento |
 
 ---
 
-## 📊 Benchmarks Reais (GeForce GT 710 1 GB DDR3)
+## 📊 Medições no jogo com a v1.0 (GeForce GT 710 1 GB DDR3)
 
-Medidos dentro do jogo em hardware real de entrada:
+Os números abaixo são registros da v1.0. O desempenho da v1.1 no jogo ainda precisa ser medido nas mesmas condições.
 - **GPU de Referência:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · CPU 4 núcleos · resolução classe 720p
 - **Ambiente:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · Distância de Renderização **8** · Singleplayer · Perfil **`GT710_OTIMIZADO`** (com sombras reais ligadas)
 
@@ -52,24 +60,23 @@ Medidos dentro do jogo em hardware real de entrada:
 | Rios e desfiladeiros com água SSR | **34–36 FPS** | Reflexos SSR + cáusticas + ondas |
 | Selva densa (olhando pro sol + godrays) | **33–35 FPS** | Com `cutoutLeaves: false` no Sodium |
 
-> **Dica:** Em servidores multiplayer e em **Tela Cheia (`F11`)**, o desempenho costuma subir mais **+3 a +8 FPS** com frame times ainda mais lisos.
 
 ---
 
 ## ⚡ Configurações Recomendadas no Minecraft / Sodium
 
-1. **Folhas Recortadas → Não / Rápidas** (`cutoutLeaves: false`): Restaura o **Early-Z** da GPU nas árvores — quase **dobra o FPS em selvas e florestas** sem mexer no resto do visual.
+1. Experimente desligar **Folhas Recortadas** em áreas de vegetação densa.
 2. **Distância de Simulação → `5` ou `6`** (Singleplayer): Evita sobrecarga no servidor integrado em CPUs de 4 núcleos.
 3. **Desligue o LambDynamicLights** (se instalado): O Helios GT já faz luz dinâmica na mão 100% na GPU sem reconstruir chunks.
-4. **EntityCulling → `solidLeaves: true`** e **Tela Cheia (`F11`)** para economizar ~90 MB de VRAM do DWM em placas de 1 GB.
+4. Ao usar folhas opacas, experimente `solidLeaves: true` no EntityCulling.
 
 ---
 
 ## 🔧 Instalação
 
-1. Baixe **`Helios GT v1.0.zip`** (requer **Iris Shaders** + OpenGL **3.30+**, Minecraft **1.21.4 – 26.4.1+**).
+1. Baixe **`Helios GT v1.1.zip`** (requer **Iris Shaders** + OpenGL **3.30+**, Minecraft **1.21.4 – 26.4.1+**).
 2. Coloque o arquivo `.zip` dentro da pasta `.minecraft/shaderpacks/` (sem extrair).
-3. No jogo, acesse **Opções → Gráficos → Pacotes de Shaders**, escolha **`Helios GT v1.0.zip`** e clique em **Aplicar**.
+3. No jogo, acesse **Opções → Gráficos → Pacotes de Shaders**, escolha **`Helios GT v1.1.zip`** e clique em **Aplicar**.
 
 ---
 

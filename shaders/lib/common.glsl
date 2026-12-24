@@ -68,12 +68,23 @@ float noise2D(vec2 p) {
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-// Fast 2-octave FBM (for cheap cloud self-shadowing)
+// FBM samples the built-in repeating Iris noise texture. The Hermite
+// coordinates preserve smooth derivatives across the cell boundaries.
+uniform sampler2D noisetex;
+const int noiseTextureResolution = 256;
+
+float filteredNoise(vec2 p) {
+    vec2 f = fract(p);
+    vec2 uv = floor(p) + f * f * (3.0 - 2.0 * f) + 0.5;
+    return textureLod(noisetex, uv / float(noiseTextureResolution), 0.0).r;
+}
+
+// Two octaves for cloud self-shadowing.
 float fbm2(vec2 p) {
     mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-    float v = 0.64 * noise2D(p);
+    float v = 0.64 * filteredNoise(p);
     p = rot * p * 2.05 + vec2(17.1, 31.7);
-    v += 0.36 * noise2D(p);
+    v += 0.36 * filteredNoise(p);
     return v;
 }
 
@@ -82,9 +93,9 @@ float fbm3(vec2 p) {
     float v = 0.0;
     float a = 0.54;
     mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-    v += a * noise2D(p); p = rot * p * 2.03 + vec2(17.1, 31.7); a *= 0.5;
-    v += a * noise2D(p); p = rot * p * 2.07 + vec2(43.3, 11.9); a *= 0.5;
-    v += a * noise2D(p);
+    v += a * filteredNoise(p); p = rot * p * 2.03 + vec2(17.1, 31.7); a *= 0.5;
+    v += a * filteredNoise(p); p = rot * p * 2.07 + vec2(43.3, 11.9); a *= 0.5;
+    v += a * filteredNoise(p);
     return v;
 }
 

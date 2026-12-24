@@ -64,8 +64,6 @@ void main() {
     #endif
 
     vec4 clipPos = gl_ProjectionMatrix * viewPos;
-    clipPos.xyz /= clipPos.w;
-    clipPos.xyz = distortShadowClip(clipPos.xyz);
-    clipPos.w = 1.0;
-    gl_Position = clipPos;
+    // Iris orthographic shadow projection has w = 1.
+    gl_Position = vec4(distortShadowClip(clipPos.xyz), 1.0);
 }

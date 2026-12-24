@@ -66,9 +66,24 @@ void main() {
 
     // Single inversesqrt computes BOTH dist & worldDir (zero duplicate sqrt in shadow/fog!)
     float distSq   = dot(playerPos, playerPos);
-    float invDist  = (distSq > 1e-8) ? inversesqrt(distSq) : 1.0;
+    #ifdef DIM_OVERWORLD
+        // Exact near-field path for stone and other ordinary blocks in
+        // enclosed rooms. Preserve handheld light, block light and vanilla AO.
+        // The regular path still handles emissives, fog and status effects.
+        if (lmCoord.y <= 0.0 && matId < 10005 && distSq <= 256.0 &&
+            distSq < 0.49 * far * far && isEyeInWater == 0 &&
+            max(blindness, darknessFactor) < 0.001) {
+            float ao = mix(0.35, 1.0, saturate(vanillaAO));
+            vec3 base = caveAmbient(wNorm.y * 0.5 + 0.5, 1.0 - 0.1 * abs(wNorm.x), nightVision);
+            vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+            fragColor = vec4(albedoLinear * (base * ao + warm * mix(0.75, 1.0, ao)), 1.0);
+            return;
+        }
+    #endif
+    float invDist  = inversesqrt(max(distSq, 1e-8));
     float dist     = distSq * invDist;
-    vec3  worldDir = (distSq > 1e-8) ? (playerPos * invDist) : vec3(0.0, 0.0, -1.0);
+    vec3  worldDir = playerPos * invDist;
 
     #ifdef DIM_OVERWORLD
         SkyTime st;

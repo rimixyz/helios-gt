@@ -81,29 +81,12 @@ void main() {
         float floorDepth = texture(depthtex1, screenUV).r;
         bool hitsSky = (floorDepth >= 0.99995);
 
-        #ifdef WATER_CAUSTICS
-        vec3 floorViewPos = screenToView(vec3(screenUV, floorDepth), gbufferProjectionInverse);
-        float waterDepth;
-        if (isEyeInWater == 1) {
-            waterDepth = 0.0;
-        } else if (hitsSky) {
-            waterDepth = 3.2; // waterfalls / ocean edge against sky stay rich, not infinite
-        } else {
-            waterDepth = max(length(floorViewPos) - dist, 0.0);
-        }
-        #else
-        // Fast exact ray-distance depth without full mat4*vec4 screenToView!
-        float waterDepth;
-        if (isEyeInWater == 1) {
-            waterDepth = 0.0;
-        } else if (hitsSky) {
-            waterDepth = 3.2;
-        } else {
-            float floorZ = screenDepthToViewZ(floorDepth, gbufferProjectionInverse);
-            float rayRatio = dist / max(abs(viewPos.z), 0.05);
-            waterDepth = max((abs(floorZ) - abs(viewPos.z)) * rayRatio, 0.0);
-        }
-        #endif
+        // Both points lie on this pixel's camera ray. Reconstruct the floor
+        // with one Z ratio and reuse it for the caustic projection.
+        float floorZ = screenDepthToViewZ(floorDepth, gbufferProjectionInverse);
+        float floorRatio = abs(floorZ) / max(abs(viewPos.z), 0.05);
+        float waterDepth = isEyeInWater == 1 ? 0.0 :
+            (hitsSky ? 3.2 : max((floorRatio - 1.0) * length(viewPos), 0.0));
 
         vec3 worldPos   = playerPos + cameraPosition;
         vec3 waterNormW = computeWaterNormalWorld(wNorm, worldPos, distSq, frameTimeCounter);
@@ -121,7 +104,7 @@ void main() {
             st.lightDir  = vLightDir;
             st.sunHeight = vSkyParams.x;
             st.dayAmt    = vSkyParams.y;
-            st.nightAmt  = smoothstep(0.06, -0.18, st.sunHeight);
+            st.nightAmt  = 1.0 - smoothstep(-0.18, 0.06, st.sunHeight);
             st.sunsetAmt = vSkyParams.z;
             st.rainAmt   = vSkyParams.w;
 
@@ -132,7 +115,7 @@ void main() {
             #else
                 shadowVis = smoothstep(0.55, 0.94, lmCoord.y);
             #endif
-            float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * smoothstep(0.05, 0.35, lmCoord.y);
+            float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * smoothstep(0.14, 0.63, lmCoord.y);
 
             vec3 biomeLinear = toLinear(vertColor.rgb);
             vec3 shallowCol  = mix(vec3(0.045, 0.27, 0.36), biomeLinear * vec3(0.24, 0.50, 0.56), 0.35);
@@ -150,11 +133,12 @@ void main() {
             // Anchored riverbed caustics (projected along sun angle & masked off vertical submerged walls!)
             // Derivatives computed outside dynamic depth branch for clean 2x2 quad differentials!
             #ifdef WATER_CAUSTICS
-            vec3 floorWorldPos = mat3(gbufferModelViewInverse) * floorViewPos + gbufferModelViewInverse[3].xyz + cameraPosition;
-            vec3 floorNorm = safeNormalize(cross(dFdx(floorWorldPos), dFdy(floorWorldPos)), vec3(0.0, 1.0, 0.0));
-            if (!hitsSky && isEyeInWater == 0 && waterDepth > 0.12 && waterDepth < 9.0) {
+            vec3 floorOffset = mat3(gbufferModelViewInverse) * (viewPos * floorRatio);
+            vec3 floorNorm = safeNormalize(cross(dFdx(floorOffset), dFdy(floorOffset)), vec3(0.0, 1.0, 0.0));
+            if (!hitsSky && isEyeInWater == 0 && effShadow > 0.01 && waterDepth > 0.12 && waterDepth < 9.0) {
                 float horizFloor = smoothstep(0.45, 0.85, abs(floorNorm.y));
                 if (horizFloor > 0.01) {
+                    vec3 floorWorldPos = floorOffset + gbufferModelViewInverse[3].xyz + cameraPosition;
                     vec2 projXZ = floorWorldPos.xz - floorWorldPos.y * (st.lightDir.xz / max(st.lightDir.y, 0.35));
                     float caust = computeWaterCaustics(projXZ + waterNormW.xz * 0.25, frameTimeCounter);
                     float cFade = smoothstep(0.12, 0.65, waterDepth) * (1.0 - smoothstep(3.5, 9.0, waterDepth));
@@ -170,8 +154,8 @@ void main() {
             // Compute SSR FIRST using Iris-legal colortex4 (gaux1) with smooth distance & steep-angle fade!
             vec4 ssr = vec4(0.0);
             #ifdef WATER_SSR
-            if (isEyeInWater == 0 && fresnel > 0.065 && dist < 84.0) {
-                ssr = traceWaterSSR(colortex4, depthtex1, viewPos, waterNormV, gbufferProjection, gbufferProjectionInverse, gl_FragCoord.xy);
+            if (isEyeInWater == 0 && fresnel > 0.065 && dist < 84.0 && (skyVis > 0.01 || lmCoord.x > 0.1)) {
+                ssr = traceWaterSSR(colortex4, depthtex1, viewPos, waterNormV, gbufferProjection, gbufferProjectionInverse, gl_FragCoord.xy, vec3(screenUV, gl_FragCoord.z));
                 ssr.a *= smoothstep(0.065, 0.14, fresnel) * (1.0 - smoothstep(64.0, 84.0, dist));
             }
             #endif
@@ -179,9 +163,9 @@ void main() {
             vec3 reflCol;
             if (isEyeInWater == 1) {
                 // Underwater Snell's Window: crystal-clear looking straight up, total internal reflection at grazing angles!
-                float tir = smoothstep(0.68, 0.22, NdotV);
+                float tir = 1.0 - smoothstep(0.22, 0.68, NdotV);
                 fresnel = max(fresnel * 0.40, tir * 0.88);
-                reflCol = getUnderwaterFogColor(st, nightVision) * 0.85;
+                reflCol = mix(caveWaterAmb + artLight * 0.3, getUnderwaterFogColor(st, nightVision) * 0.85, skyVis);
             } else {
                 vec3 caveRefl = ambLight + artLight * 0.45;
                 if (ssr.a > 0.96) {
@@ -191,7 +175,7 @@ void main() {
                 } else {
                     vec3 reflDirW = reflect(worldDir, waterNormW);
                     vec3 skyDir   = safeNormalize(vec3(reflDirW.x, max(reflDirW.y, 0.015), reflDirW.z), vec3(0.0, 1.0, 0.0));
-                    bool needClouds = (fresnel > 0.12) && (st.nightAmt < 0.85);
+                    bool needClouds = (fresnel * (1.0 - ssr.a) > 0.12) && (st.nightAmt < 0.85);
                     vec3 skyRefl  = computeOverworldSky(skyDir, st, vZenithCol, vHorizonCol, vCloudLit, vCloudDark, cameraPosition, frameTimeCounter, false, needClouds);
                     reflCol = mix(caveRefl, skyRefl, skyVis);
                     reflCol = mix(reflCol, ssr.rgb, ssr.a * 0.92);
@@ -269,7 +253,7 @@ void main() {
         st.lightDir  = vLightDir;
         st.sunHeight = vSkyParams.x;
         st.dayAmt    = vSkyParams.y;
-        st.nightAmt  = smoothstep(0.06, -0.18, st.sunHeight);
+        st.nightAmt  = 1.0 - smoothstep(-0.18, 0.06, st.sunHeight);
         st.sunsetAmt = vSkyParams.z;
         st.rainAmt   = vSkyParams.w;
 

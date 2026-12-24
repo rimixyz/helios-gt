@@ -1,6 +1,6 @@
 // ============================================================================
-// Helios GT - AgX Filmic / ACES Tonemapping, Pre-Filtered Half-Res Bloom,
-// Normalized Godrays & Color Grading (OpenGL 3.30)
+// Helios GT - AgX Filmic / ACES Tonemapping
+// & Color Grading (OpenGL 3.30)
 // ============================================================================
 
 #ifndef HELIOS_TONEMAP_GLSL
@@ -24,21 +24,23 @@ vec3 tonemapAgX(vec3 val, bool punchy) {
         -0.0990297440797205, -0.0989611768448433, 1.15107367264116
     );
 
-    // Single FMA + free saturate() equivalent to (clamp(log2(val), -12.47393, 4.026069) + 12.47393) / 16.5
     val = agxMat * max(val, vec3(1e-6));
-    val = saturate(log2(val) * 0.06060606 + 0.75599576);
-    val = agxDefaultContrastApprox(val);
-
+    vec3 logColor = log2(val);
     if (punchy) {
-        // Exact fast approximation of pow(val, 1.18) (< 0.0013 error, zero pow() SFU ops!)
-        vec3 p = max(val, vec3(0.0));
-        val = p * mix(vec3(1.0), sqrt(sqrt(p)), 0.74);
-        float lum = luma(val);
-        val = mix(vec3(lum), val, 1.20);
+        // Least-squares fit to the original contrast + Punchy power curve
+        // over [-1, 1]. Max scalar error < 0.0006 before the color matrix.
+        vec3 x = clamp(logColor * 0.12121212 + 0.51199152, -1.0, 1.0);
+        vec3 p = (((((((-0.04759139 * x + 0.07400053) * x + 0.42642564) * x
+                      + 0.00365366) * x - 0.90291623) * x - 0.39622596) * x
+                      + 0.78868889) * x + 0.81808600) * x + 0.23431399;
+        const mat3 satMat = mat3(
+             1.15748, -0.04252, -0.04252,
+            -0.14304,  1.05696, -0.14304,
+            -0.01444, -0.01444,  1.18556);
+        return saturate((agxMatInv * satMat) * p);
     }
-
-    val = agxMatInv * val;
-    return saturate(val);
+    val = agxDefaultContrastApprox(saturate(logColor * 0.06060606 + 0.75599576));
+    return saturate(agxMatInv * val);
 }
 
 vec3 tonemapACES(vec3 x) {
@@ -57,69 +59,6 @@ vec3 tonemapToSRGB(vec3 hdr) {
         return tonemapAgX(hdr, false);
     #else
         return toSRGB(tonemapACES(hdr));
-    #endif
-}
-
-// Ultra-fast 4-tap diagonal bilinear gather from quarter-res L2-cached colortex5 (0.25x0.25, 236 KB!)
-// 4x faster composite prefilter + ~95% GT 710 L2 cache hit rate + silky wide cinematic glow!
-vec3 samplePreFilteredBloom(sampler2D bloomBuf, vec2 uv, vec2 fullTexel) {
-    #ifdef BLOOM_GLOW
-    vec2 d = fullTexel * 4.5;
-
-    vec3 c  = texture(bloomBuf, uv + vec2( d.x,  d.y)).rgb;
-    c      += texture(bloomBuf, uv + vec2(-d.x,  d.y)).rgb;
-    c      += texture(bloomBuf, uv + vec2( d.x, -d.y)).rgb;
-    c      += texture(bloomBuf, uv + vec2(-d.x, -d.y)).rgb;
-    c       = sanitizeHDR(c * 0.25);
-
-    c = c / (vec3(1.0) + c * 0.25);
-    return c * (BLOOM_STRENGTH * 0.80);
-    #else
-    return vec3(0.0);
-    #endif
-}
-
-// Early-Out Radial Screen-Space Godrays (hoisted color, cave eyeSky & decay from final.vsh!)
-vec3 computeScreenGodrays(
-    sampler2D depthBuf,
-    vec2 uv,
-    vec2 sunScreenUV,
-    vec3 rayBaseColor,
-    float rayDecay,
-    float aspect,
-    vec2 fragCoordXY
-) {
-    #ifdef GODRAYS
-    if (max(rayBaseColor.r, max(rayBaseColor.g, rayBaseColor.b)) <= 0.001) return vec3(0.0);
-
-    vec2 delta = sunScreenUV - uv;
-    float distToSun = length(vec2(delta.x * aspect, delta.y));
-    if (distToSun >= 1.05) return vec3(0.0);
-
-    vec2 stepVec = delta * (min(0.60, distToSun) / (distToSun + 1e-4)) / float(GODRAYS_SAMPLES);
-    float jitter = ign(fragCoordXY);
-    vec2 sampleUV = uv + stepVec * jitter;
-
-    float accum = 0.0;
-    float weight = 1.0;
-    float weightSum = 0.0;
-    for (int i = 0; i < GODRAYS_SAMPLES; i++) {
-        if (sampleUV.x >= 0.0 && sampleUV.x <= 1.0 && sampleUV.y >= 0.0 && sampleUV.y <= 1.0) {
-            float d = texture(depthBuf, sampleUV).r;
-            accum += step(0.99985, d) * weight;
-            weightSum += weight;
-        }
-        sampleUV += stepVec;
-        weight *= rayDecay;
-    }
-    accum /= max(weightSum, 1e-4);
-
-    // Zero-exp smooth polynomial falloff (exact 0.0 at 1.05 -> skips ~35% edge depth fetches with zero seam!)
-    float t = saturate(1.0 - distToSun * (1.0 / 1.05));
-    float radialFalloff = t * t * (0.45 + 0.55 * t);
-    return rayBaseColor * (accum * radialFalloff);
-    #else
-    return vec3(0.0);
     #endif
 }
 

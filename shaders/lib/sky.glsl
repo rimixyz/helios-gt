@@ -29,7 +29,7 @@ SkyTime computeSkyTime(vec3 sunPosView, vec3 moonPosView, vec3 shadowLightPosVie
     st.rainAmt   = saturate(rain);
 
     st.dayAmt    = smoothstep(-0.06, 0.22, st.sunHeight);
-    st.nightAmt  = smoothstep(0.06, -0.18, st.sunHeight);
+    st.nightAmt  = 1.0 - smoothstep(-0.18, 0.06, st.sunHeight);
     st.sunsetAmt = saturate(1.0 - abs(st.sunHeight - 0.04) * 4.4) * (1.0 - st.rainAmt * 0.72);
     return st;
 }
@@ -49,7 +49,7 @@ vec3 getMoonLightColor(SkyTime st) {
     // Realistic silver-blue moonlight (~4.5x darker than daytime so midnight actually feels like midnight!)
     vec3 moonCol = vec3(0.055, 0.085, 0.165) * NIGHT_BRIGHTNESS;
     moonCol = mix(moonCol, vec3(0.032, 0.042, 0.065) * NIGHT_BRIGHTNESS, st.rainAmt * 0.65);
-    float fade = smoothstep(0.0, -0.11, st.sunHeight);
+    float fade = smoothstep(0.0, 0.11, -st.sunHeight);
     return moonCol * fade;
 }
 
@@ -115,7 +115,7 @@ vec3 computeStars(vec3 worldDir, SkyTime st, float timeSec) {
 
     vec2 jitter = vec2(hash12(cell + 13.7), hash12(cell + 47.3)) - 0.5;
     float d = length(f - jitter * 0.55);
-    float star = smoothstep(0.16, 0.02, d);
+    float star = 1.0 - smoothstep(0.02, 0.16, d);
     float twinkle = 0.72 + 0.28 * sin(timeSec * (1.8 + fract(h * 73.1) * 3.0) + h * 62.8);
     float horizonFade = smoothstep(0.02, 0.22, worldDir.y);
 
@@ -125,20 +125,23 @@ vec3 computeStars(vec3 worldDir, SkyTime st, float timeSec) {
 }
 
 // Directional-lit fluffy 2D FBM clouds (pre-hoisted cLit/cDark + powder rim + horizon melt!)
-vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 horizonCol, vec3 camPos, float timeSec) {
+vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 horizonCol, vec3 camPos, float timeSec, bool reflection) {
     if (worldDir.y <= 0.015) return vec4(0.0);
 
     float planeDist = 175.0 / (worldDir.y + 0.075);
     vec2 wind = vec2(timeSec * 0.0024, timeSec * 0.0009);
     vec2 uv = camPos.xz * 0.00050 + worldDir.xz * planeDist * 0.00072 + wind;
 
-    float baseNoise = fbm3(uv * 2.15);
+    // Reflected clouds are filtered by the moving water. Reuse the broad
+    // cloud shapes and reserve fine detail for the main sky and Cinema.
+    bool simple = reflection && SSR_STEPS <= 6;
+    float baseNoise = simple ? fbm2(uv * 2.15) : fbm3(uv * 2.15);
     float coverage  = clamp(CLOUD_COVERAGE + st.rainAmt * 0.24, 0.15, 0.88);
     float density   = smoothstep(1.0 - coverage, 1.0 - coverage * 0.34, baseNoise);
     if (density <= 0.002) return vec4(0.0);
 
     vec2 lightStep = st.lightDir.xz * 0.055;
-    float litNoise = fbm2((uv + lightStep) * 2.15);
+    float litNoise = simple ? baseNoise + 0.06 : fbm2((uv + lightStep) * 2.15);
     float selfShadow = saturate(1.0 - (litNoise - baseNoise) * 3.6);
 
     float sunCos = saturate(dot(worldDir, st.sunDir));
@@ -189,7 +192,7 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
 
     // Subtle realistic moon halo (zero pow() SFU ops!)
     float moonCos = dot(worldDir, st.moonDir);
-    float moonVis = smoothstep(0.06, -0.08, st.sunHeight) * (1.0 - st.rainAmt * 0.80);
+    float moonVis = (1.0 - smoothstep(-0.08, 0.06, st.sunHeight)) * (1.0 - st.rainAmt * 0.80);
     if (moonVis > 0.001) {
         float mc  = saturate(moonCos);
         float mc2 = mc * mc;
@@ -222,7 +225,7 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
 
     #if CLOUD_STYLE == 1
     if (includeClouds) {
-        vec4 clouds = computeClouds2D(worldDir, st, cloudLit, cloudDark, horizon, camPos, timeSec);
+        vec4 clouds = computeClouds2D(worldDir, st, cloudLit, cloudDark, horizon, camPos, timeSec, !includeCelestial);
         sky = mix(sky, clouds.rgb, clouds.a);
     }
     #endif
@@ -356,7 +359,7 @@ vec3 computeEndSky(vec3 worldDir, float timeSec, float endFlash) {
     float h = hash12(cell);
     if (h > 0.972) {
         float d = length(fract(sp) - 0.5);
-        float s = smoothstep(0.18, 0.02, d) * (0.65 + 0.35 * sin(timeSec * 2.0 + h * 50.0));
+        float s = (1.0 - smoothstep(0.02, 0.18, d)) * (0.65 + 0.35 * sin(timeSec * 2.0 + h * 50.0));
         baseSpace += vec3(0.85, 0.78, 1.0) * s * 1.4;
     }
 

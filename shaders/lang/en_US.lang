@@ -1,7 +1,8 @@
 # Helios GT - English (US)
 
-profile.ULTRA_LEVE=§bUltra-Light (60+ FPS)
+profile.ULTRA_LEVE=§bUltra-Light
 profile.GT710_OTIMIZADO=§aGT 710 Optimized (Default)
+profile.GT710_TURBO=§eGT 710 Turbo (Light Water)
 profile.CINEMA=§dCinema (Screenshots)
 
 screen.SHADOWS=Shadows
@@ -22,7 +23,8 @@ value.SHADOW_QUALITY.2=Cinema (4 taps IGN)
 option.SHADOW_STRENGTH=Shadow Contrast
 option.PIXELATED_SHADOWS=Pixelated Shadows
 option.GRASS_SHADOWS=Grass & Flower Shadows
-option.ENTITY_SHADOWS=Entity Shadows
+option.ENTITY_SHADOWS=Other Entity Shadows
+option.ENTITY_SHADOWS.comment=Dynamic Shadows includes your own shadow. This adds other players and mobs.
 value.ENTITY_SHADOWS.0=Off
 value.ENTITY_SHADOWS.1=On
 

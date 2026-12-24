@@ -18,7 +18,14 @@ The name **Helios GT** carries a triple meaning:
 - **Helium (He)** — one of the lightest elements in the universe (named after *Helios* because it was discovered in sunlight first), reflecting an ultra-lightweight GPU footprint.
 - **GT** — tuned and forged directly on an **NVIDIA GeForce GT 710 (1 GB DDR3)**, proving you don't need an RTX card to enjoy realistic lighting, reflective water, and filmic color.
 
-**100% original GLSL 3.30 codebase**, written from the ground up for **Iris + Sodium** with zero copied code, ~10.5 MB total shader VRAM usage, and **0 compilation errors or warnings** across all 450 profile/dimension shader permutations.
+The shader pack uses GLSL 3.30 with Iris and Sodium.
+
+### Changes in v1.1
+
+- Sky visible through cave entrances follows the time of day. Local skylight still affects underground fog and water.
+- Both GT 710 profiles include the player's sun and moon shadow. The other entity shadows option controls mobs and other players.
+- Bloom filtering and sun shafts run at one quarter of the screen width and height. The main image stays at native resolution.
+- Caves have a more neutral ambient light. Held items have a minimum fill light, and sun shafts fade near foreground walls.
 
 ---
 
@@ -39,15 +46,16 @@ The name **Helios GT** carries a triple meaning:
 
 | Profile | Best For | Highlights |
 |---|---|---|
-| **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops, 60+ FPS | Shadows & godrays off, full AgX + L2 bloom + SSR water + sky & clouds |
-| **GT 710 Optimized** (`GT710_OTIMIZADO`, *Default*) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 48m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, AgX Punchy |
+| **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops | Shadows & godrays off, full AgX + L2 bloom + SSR water + sky & clouds |
+| **GT 710 Optimized** (`GT710_OTIMIZADO`, *Default*) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, AgX Punchy |
+| **GT 710 Turbo** (`GT710_TURBO`) | Better frame times around water | Keeps 32 m shadows, reflected sky and waves. Disables screen-space reflections of objects and caustics |
 | **Cinema** (`CINEMA`) | GTX / RTX / RX GPUs & screenshots | `1024px` 96m 4-tap rotated PCF shadows, grass & entity shadows, 10-sample godrays, 12-step SSR, water refraction, waving foliage |
 
 ---
 
-## 📊 Real Benchmarks (GeForce GT 710 1 GB DDR3)
+## 📊 In-game results for v1.0 (GeForce GT 710 1 GB DDR3)
 
-Measured in-game on real entry-level hardware — no synthetic numbers:
+These are observations from v1.0. In-game performance for v1.1 has yet to be measured under the same conditions.
 - **Reference GPU:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · 4-core CPU · 720p-class resolution
 - **Setup:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · View Distance **8** · Singleplayer · Profile: **`GT710_OTIMIZADO`** (real-time shadows ON)
 
@@ -58,17 +66,16 @@ Measured in-game on real entry-level hardware — no synthetic numbers:
 | Rivers & canyons with SSR water | **34–36 FPS** | Half-res SSR + caustics + waves |
 | Dense Jungle treetops (facing sun + godrays) | **33–35 FPS** | With Sodium `cutoutLeaves: false` (Early-Z) |
 
-> **Tip:** Multiplayer servers (offloading the integrated server) and Exclusive Fullscreen (`F11`) typically add another **+3 to +8 FPS** and smoother frame pacing.
 
 ---
 
 ## ⚡ Recommended Minecraft & Sodium Settings (Low-End GPUs)
 
 To get the absolute most out of **Helios GT** on low-end or integrated GPUs:
-1. **Cutout Leaves → Off / Fast** (`cutoutLeaves: false` in Video Settings): Restores hardware **Early-Z** on dense trees — nearly **doubles FPS in jungles and forests** with zero impact on lighting, water, or skies.
+1. Try disabling **Cutout Leaves** in areas with dense foliage.
 2. **Simulation Distance → `5` or `6`** (Singleplayer): Keeps 4-core CPUs from bottlenecking the integrated server while generating chunks.
 3. **Disable LambDynamicLights** (if installed): Helios GT already includes 100% GPU-based **Handheld Light** (`HANDHELD_LIGHT`) that never triggers chunk mesh rebuilds.
-4. **EntityCulling → `solidLeaves: true`** (when using Fast leaves) & **Fullscreen (`F11`)** to free ~90 MB of Windows DWM VRAM on 1 GB GPUs.
+4. With opaque leaves, try `solidLeaves: true` in EntityCulling.
 
 ---
 
@@ -77,20 +84,20 @@ To get the absolute most out of **Helios GT** on low-end or integrated GPUs:
 - **Minecraft Java Edition:** `1.21.4` – `26.4.1+`
 - **Shader Loader:** **Iris Shaders** (recommended with **Sodium**) · OpenGL **3.30** or newer
 - **Install:**
-  1. Download **`Helios GT v1.0.zip`**.
+  1. Download **`Helios GT v1.1.zip`**.
   2. Place the `.zip` file inside your `.minecraft/shaderpacks/` folder (do **not** extract it).
-  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.0.zip`**, and click **Apply**.
+  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.1.zip`**, and click **Apply**.
 
 ---
 
 ## 🛠️ Engineering Highlights (Under the Hood)
 
 - **Zero `pow()` and zero `computeSkyTime()`** across all fragment shaders.
-- **Horner-form AgX** polynomial + single-FMA EV normalization.
-- **Full vertex hoisting:** world sky ray, cloud colors, godray parameters, and first-person hand shadow lookup run once per quad/vertex instead of per pixel.
-- **Orthographic diagonal shadow projection** (skips full `mat4 * vec4` and `/w` division) and exact 2-MAD `screenDepthToViewZ` inside the SSR march & binary refinement loops.
+- **AgX Punchy** with a fitted contrast curve and combined saturation and outset matrices.
+- **Full vertex hoisting:** world sky ray, cloud colors, sun shaft parameters, and first-person hand shadow lookup run once per quad/vertex instead of per pixel.
+- **Orthographic diagonal shadow projection** (skips full `mat4 * vec4` and `/w` division) and exact 2-MAD `screenDepthToViewZ` in the projected SSR march and refinement.
 - **Dedicated `gbuffers_terrain_solid` Early-Z path** and Z-only `shadow_solid` pass (`shadowTranslucent=false`, zero `shadowcolor` attachments).
-- **Iris-safe auxiliary buffer layout:** `colortex0` (full-res `R11F_G11F_B10F`), `colortex4` (`0.5×0.5` Overworld water SSR), `colortex5` (`0.25×0.25` L2-cached bloom).
+- **Iris-safe auxiliary buffer layout:** `colortex0` (full-res `R11F_G11F_B10F`), `colortex4` (`0.5×0.5` Overworld water SSR), `colortex5` (`0.25×0.25` bloom and sun shafts).
 
 ---
 

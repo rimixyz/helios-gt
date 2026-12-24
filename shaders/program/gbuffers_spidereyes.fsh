@@ -45,7 +45,7 @@ void main() {
         st.lightDir  = vSunDir;
         st.sunHeight = vSkyParams.x;
         st.dayAmt    = vSkyParams.y;
-        st.nightAmt  = smoothstep(0.06, -0.18, st.sunHeight);
+        st.nightAmt  = 1.0 - smoothstep(-0.18, 0.06, st.sunHeight);
         st.sunsetAmt = vSkyParams.z;
         st.rainAmt   = vSkyParams.w;
 

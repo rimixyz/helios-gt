@@ -48,7 +48,9 @@ void main() {
             heldBlockLightValue, heldBlockLightValue2,
             0.0, nightVision, frameTimeCounter
         );
-        fragColor = vec4(sanitizeHDR(lit), tex.a);
+        // Keep held items legible against the opening, even in the player's shadow.
+        vec3 fill = vec3(0.032, 0.035, 0.042) * (CAVE_BRIGHTNESS / 0.12);
+        fragColor = vec4(sanitizeHDR(max(lit, albedoLinear * fill)), tex.a);
     #elif defined(DIM_NETHER)
         vec3 lit = shadeNetherSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, 0, toLinear(fogColor), heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
         fragColor = vec4(sanitizeHDR(lit), tex.a);

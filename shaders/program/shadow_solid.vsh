@@ -5,8 +5,5 @@
 
 void main() {
     vec4 clipPos = gl_ProjectionMatrix * (gl_ModelViewMatrix * gl_Vertex);
-    clipPos.xyz /= clipPos.w;
-    clipPos.xyz = distortShadowClip(clipPos.xyz);
-    clipPos.w = 1.0;
-    gl_Position = clipPos;
+    gl_Position = vec4(distortShadowClip(clipPos.xyz), 1.0);
 }

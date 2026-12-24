@@ -38,16 +38,16 @@ flat in vec4 vSkyParams;
 layout(location = 0) out vec4 outColor;
 
 void main() {
-    float depth = texture(depthtex0, texCoord).r;
+    float depth = texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).r;
 
     // Terrain / solid / entity pixel: immediate fast passthrough with zero sky ALU!
     if (depth < 0.99999) {
-        outColor = vec4(texture(colortex0, texCoord).rgb, 1.0);
+        outColor = vec4(texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
         return;
     }
 
     // Preserve any custom skybox mod/resourcepack drawn via gbuffers_skytextured
-    vec3 existing = sanitizeHDR(texture(colortex0, texCoord).rgb);
+    vec3 existing = sanitizeHDR(texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
     if (dot(existing, existing) > 1e-5) {
         outColor = vec4(existing, 1.0);
         return;
@@ -63,7 +63,7 @@ void main() {
         st.lightDir  = vLightDir;
         st.sunHeight = vSkyParams.x;
         st.dayAmt    = vSkyParams.y;
-        st.nightAmt  = smoothstep(0.06, -0.18, st.sunHeight);
+        st.nightAmt  = 1.0 - smoothstep(-0.18, 0.06, st.sunHeight);
         st.sunsetAmt = vSkyParams.z;
         st.rainAmt   = vSkyParams.w;
 
@@ -77,10 +77,13 @@ void main() {
             sky = vec3(0.65, 0.72, 0.82);
         } else {
             sky = computeOverworldSky(worldDir, st, vZenithCol, vHorizonCol, vCloudLit, vCloudDark, cameraPosition, frameTimeCounter, true, true);
-            // In deep caves (eyeSky == 0), darken unloaded void below horizon so caves don't flash blue
-            float eyeSky = smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
-            vec3 caveBg = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
-            sky = mix(caveBg, sky, eyeSky);
+            // A skylight reading describes the camera, not the sky visible through
+            // a cave exit. Only hide the unloaded void *below* the horizon.
+            if (worldDir.y < 0.0) {
+                float underground = 1.0 - smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
+                vec3 caveBg = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
+                sky = mix(sky, caveBg, underground * smoothstep(0.0, 0.20, -worldDir.y));
+            }
         }
     #elif defined(DIM_NETHER)
         sky = computeNetherSky(worldDir, toLinear(fogColor));

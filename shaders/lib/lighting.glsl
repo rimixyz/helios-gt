@@ -8,7 +8,7 @@
 
 #if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS) && defined(HELIOS_USE_SHADOW_SAMPLER)
 float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distFromPlayer, vec3 worldNormal, vec3 lightDirWorld, vec2 fragCoordXY, float skyLight, bool allowBackface, bool singleTap) {
-    if (skyLight < 0.07) return 0.0;
+    if (skyLight <= 0.14) return 0.0;
 
     // Early-out on back-facing & ultra-grazing solid surfaces (matches diffuse smoothstep -> skips >50% shadow fetches!)
     float NdotL = dot(worldNormal, lightDirWorld);
@@ -31,8 +31,9 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
     // Push backlit foliage toward lightDirWorld so translucent SSS doesn't self-occlude!
     // Stronger grazing slopeBias eliminates diagonal shadow acne stripes on steep cliffs at 512px.
     float clampedNdotL = max(NdotL, 0.0);
-    float slopeBias = mix(0.145, 0.028, clampedNdotL);
-    float resScale  = 1024.0 / float(shadowMapResolution);
+    // Smaller texels close to the player need less offset at the feet.
+    float slopeBias = mix(0.145, 0.028, clampedNdotL) * mix(0.62, 1.0, smoothstep(1.0, 8.0, distFromPlayer));
+    float resScale  = (shadowDistance / 48.0) * (1024.0 / float(shadowMapResolution));
     vec3 biasDir    = (allowBackface && NdotL < 0.0) ? lightDirWorld : worldNormal;
     vec3 biasedPos  = samplePlayerPos + biasDir * (slopeBias * resScale * (0.45 + distFromPlayer * 0.012));
 
@@ -120,7 +121,7 @@ vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, 
     #endif
 
     // Realistic blackbody firelight gradient: warm cream-gold core -> rich cozy amber falloff!
-    vec3 warmOuter = mix(vec3(1.25, 0.88, 0.54), vec3(1.52, 0.62, 0.18), saturate(TORCH_WARMTH * 0.78));
+    vec3 warmOuter = mix(vec3(1.25, 0.88, 0.54), vec3(1.46, 0.70, 0.26), saturate(TORCH_WARMTH * 0.78));
     vec3 warmInner = mix(vec3(1.38, 1.08, 0.76), vec3(1.65, 1.02, 0.52), saturate(TORCH_WARMTH * 0.72));
     vec3 warmCore  = mix(warmOuter, warmInner, saturate(bCurve * 0.42));
     return warmCore * bCurve * flicker;
@@ -140,6 +141,11 @@ vec3 computeRainWetness(vec3 albedo, vec3 worldNormal, vec3 worldDir, vec3 zenit
     }
     #endif
     return vec3(0.0);
+}
+
+vec3 caveAmbient(float hemi, float wallContrast, float nightVis) {
+    vec3 floorLight = vec3(0.015, 0.017, 0.021) * (CAVE_BRIGHTNESS / 0.08);
+    return floorLight * ((0.84 + 0.26 * hemi) * wallContrast) + vec3(0.45, 0.50, 0.58) * nightVis;
 }
 
 // Main Overworld surface lighting (accepts precomputed vertex-hoisted sky/direct colors!)
@@ -190,13 +196,13 @@ vec3 shadeOverworldSurface(
 
     float ambScale = mix(0.52, 0.38, dayAmt * SHADOW_STRENGTH);
     ambScale = mix(ambScale, 0.62, rainAmt * 0.8);
-    vec3 skyAmbient = ambColor * ambScale * (0.08 + 0.92 * skyLight * skyLight);
+    // Keep sunset and daytime tints out of unlit stone.
+    vec3 skyAmbient = ambColor * ambScale * (skyLight * skyLight);
 
-    // Realistic dark cave & midnight shadow floor (torches & handheld lights now really pop!)
-    vec3 caveFloor = vec3(0.009, 0.011, 0.016) * (CAVE_BRIGHTNESS / 0.08);
-    vec3 nightVisionBoost = vec3(0.45, 0.50, 0.58) * nightVis;
+    vec3 caveFloor = caveAmbient(hemi, wallContrast, nightVis);
 
-    float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * smoothstep(0.05, 0.35, skyLight);
+    float sunAccess = smoothstep(0.14, 0.63, skyLight);
+    float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * sunAccess;
 
     vec3 directLight = vec3(0.0);
     vec3 sssContrib  = vec3(0.0);
@@ -211,7 +217,7 @@ vec3 shadeOverworldSurface(
             #ifdef FOLIAGE_SSS
             float dL = saturate(dot(worldDir, lightDir));
             float backLight = (dL * dL) * (dL * dL);
-            float sssMask = shadowVis * (0.30 + 0.70 * backLight);
+            float sssMask = shadowVis * sunAccess * (0.30 + 0.70 * backLight);
             sssContrib = albedoLinear * directColor * sssMask * (isLeaves ? 0.36 : 0.44);
             #endif
         }
@@ -222,13 +228,13 @@ vec3 shadeOverworldSurface(
     vec3 artLight = computeArtificialLight(blockLight, playerPos, worldNormal, held1, held2, timeSec);
 
     float aoAmt = mix(0.35, 1.0, saturate(vanillaAO));
-    vec3 naturalLight = (skyAmbient + caveFloor + nightVisionBoost) * aoAmt
+    vec3 naturalLight = (skyAmbient + caveFloor) * aoAmt
                       + directLight * mix(0.65, 1.0, aoAmt);
     vec3 warmLight    = artLight * mix(0.75, 1.0, aoAmt);
 
     // Subtle Purkinje shift at night away from warm torches: turns neon-green midnight grass into cinematic moonlight!
     vec3 litAlbedo = albedoLinear;
-    float darkNightMask = (1.0 - dayAmt) * (1.0 - saturate(blockLight * 2.2)) * (1.0 - nightVis);
+    float darkNightMask = (1.0 - dayAmt) * saturate(skyLight * 4.0) * (1.0 - saturate(blockLight * 2.2)) * (1.0 - nightVis);
     if (darkNightMask > 0.02) {
         float lum = luma(litAlbedo);
         litAlbedo = mix(litAlbedo, vec3(lum * 0.88, lum * 0.96, lum * 1.12), darkNightMask * 0.32);
