@@ -8,6 +8,10 @@ flat in vec3 vSunDisc;
 flat in vec3 vHaloTint;
 flat in vec3 vRimTint;
 flat in vec3 vHaloScale;
+#if CLOUD_STYLE == 1
+flat in vec2 vCloudOrigin;
+flat in vec2 vCloudRamp;
+#endif
 flat in float vUnderground;
 #endif
 #include "/lib/sky.glsl"
@@ -65,28 +69,31 @@ void main() {
     #endif
     vec3 worldDir = normalize(vWorldRay);
 
-    #ifdef HELIOS_SKY_FIRST
-    #ifdef FAST_SKY
-    // Upper daylight rays need no horizon fade, moon or cave lighting.
-    if (vSkyParams.x >= 0.06 && isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001 && worldDir.y > 0.0) {
-        float h = pow3(1.0 - worldDir.y);
-        float sc = saturate(dot(worldDir, vSunDir));
-        vec3 color = mix(vZenithCol, vHorizonCol, h) + daylightDiscAndHalo(sc, h);
-        #if CLOUD_STYLE == 1
-        SkyTime day = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 0.0, vSkyParams.z, vSkyParams.w);
-        vec4 clouds = computeClouds2D(worldDir, day, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
-        color = mix(color, clouds.rgb, clouds.a);
-        #endif
-        outColor = vec4(color, 1.0);
-        return;
-    }
-    #endif
-    // Below the horizon the sun, moon, stars and clouds are all invisible.
-    if (worldDir.y <= -0.12 && isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
-        vec3 low = vHorizonCol * (1.0 - 0.62 * saturate(-worldDir.y * 3.5));
-        vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
-        outColor = vec4(mix(low, cave, vUnderground * smoothstep(0.0, 0.20, -worldDir.y)), 1.0);
-        return;
+    #if defined(HELIOS_SKY_FIRST) && defined(FAST_SKY)
+    // Skip celestial lighting below the horizon and night effects in daylight.
+    if (isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
+        if (worldDir.y <= -0.12) {
+            vec3 low = vHorizonCol * (1.0 - 0.62 * saturate(-worldDir.y * 3.5));
+            if (vUnderground > 0.0) {
+                vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
+                low = mix(low, cave, vUnderground * smoothstep(0.0, 0.20, -worldDir.y));
+            }
+            outColor = vec4(low, 1.0);
+            return;
+        }
+        if (vSkyParams.x >= 0.06 && worldDir.y > 0.0) {
+            float h = pow3(1.0 - worldDir.y);
+            float sc = saturate(dot(worldDir, vSunDir));
+            vec3 color = mix(vZenithCol, vHorizonCol, h);
+            if (sc > 0.0) color += daylightDiscAndHalo(sc, h);
+            #if CLOUD_STYLE == 1
+            SkyTime day = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 0.0, vSkyParams.z, vSkyParams.w);
+            vec4 clouds = computeClouds2D(worldDir, day, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
+            color = mix(color, clouds.rgb, clouds.a);
+            #endif
+            outColor = vec4(color, 1.0);
+            return;
+        }
     }
     #endif
     vec3 sky;

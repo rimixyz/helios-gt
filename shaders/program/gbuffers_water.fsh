@@ -47,6 +47,8 @@ uniform float endFlashIntensity;
 
 #ifdef HELIOS_FAST_WATER
 in vec3 vWaterLight;
+flat in vec3 vWaterFill;
+flat in vec3 vWaterTint;
 #if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
 in vec3 vWaterShadow;
 #endif
@@ -135,14 +137,15 @@ void main() {
 
             float waterSky   = smoothstep(0.05, 0.45, lmCoord.y);
             vec3 caveWaterAmb = vec3(0.012, 0.015, 0.022) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.45, 0.50, 0.58) * nightVision;
-            vec3 ambLight    = mix(vZenithCol, vHorizonCol, 0.5) * 0.42 * (lmCoord.y * lmCoord.y) + caveWaterAmb;
             #ifdef HELIOS_FAST_WATER
+            vec3 ambLight = vWaterFill * (lmCoord.y * lmCoord.y) + caveWaterAmb;
             vec3 artLight = vWaterLight;
             #ifdef HANDHELD_LIGHT
             if (max(heldBlockLightValue, heldBlockLightValue2) > 0)
                 artLight = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
             #endif
             #else
+            vec3 ambLight = mix(vZenithCol, vHorizonCol, 0.5) * 0.42 * (lmCoord.y * lmCoord.y) + caveWaterAmb;
             vec3 artLight = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
             #endif
 
@@ -221,9 +224,18 @@ void main() {
                 }
             }
 
+            // Only scale the reflected scene above water. Keep underwater
+            // total internal reflection and the sun glint independent.
+            if (WATER_REFLECTION != 1.00 && isEyeInWater == 0)
+                fresnel = saturate(fresnel * WATER_REFLECTION);
+
             // GGX Golden Sun / Moon Specular Sparkle (richer sunset gold shimmer!)
             float spec = ggxSunSpecular(waterNormW, -worldDir, st.lightDir, 0.052);
+            #ifdef HELIOS_FAST_WATER
+            vec3 specCol = vWaterTint;
+            #else
             vec3 specCol = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt);
+            #endif
             vec3 sunSparkle = specCol * spec * effShadow * skyVis * 0.90;
 
             float shoreSoft = (isEyeInWater == 0) ? smoothstep(0.0, 0.14, waterDepth) : 1.0;

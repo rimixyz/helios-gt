@@ -60,6 +60,7 @@ in vec4 vFog;
 #else
 flat in vec3 vHorizonCol;
 flat in vec2 vSunTime;
+flat in float vFogStartSq;
 uniform float rainStrength;
 #endif
 #elif defined(DIM_OVERWORLD)
@@ -118,14 +119,23 @@ void main() {
             #else
             // Sun flux is already zero on unlit faces. At the far edge,
             // filterShadowMap fades to the same lightmap estimate.
-            if (distSq < shadowFadeEnd * shadowFadeEnd && vSunFlux.g > 0.0001)
+            #ifdef TERRAIN_SOLID
+            const float minimumFlux = 0.0001 * SHADOW_STRENGTH;
+            #else
+            const float minimumFlux = 0.0001;
+            #endif
+            if (distSq < shadowFadeEnd * shadowFadeEnd && vSunFlux.g > minimumFlux)
                 vis = filterShadowMap(shadowtex0, vShadowNdc, shadowFadeSquared(distSq), gl_FragCoord.xy, lmCoord.y, false);
             else vis = distantSunVisibility(lmCoord.y);
             #endif
         #else
             float vis = smoothstep(0.60, 0.94, lmCoord.y);
         #endif
+        #ifdef TERRAIN_SOLID
+        vec3 irradiance = vAmbient + vSunFlux * vis;
+        #else
         vec3 irradiance = vAmbient + vSunFlux * mix(1.0, vis, SHADOW_STRENGTH);
+        #endif
         vec3 surface = albedoLinear;
         if (vDay < 0.98) {
             float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
@@ -144,7 +154,7 @@ void main() {
         #ifdef HELIOS_VERTEX_FOG
         lit = lit * vFog.a + vFog.rgb;
         #else
-        if (dist > min(16.0, far * 0.70) || isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001) {
+        if (distSq > vFogStartSq) {
             float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
             SkyTime st;
             st.dayAmt = vDay;

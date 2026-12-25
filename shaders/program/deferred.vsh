@@ -14,10 +14,16 @@ uniform mat4 gbufferProjectionInverse;
 
 #ifdef HELIOS_SKY_FIRST
 uniform ivec2 eyeBrightnessSmooth;
+uniform float frameTimeCounter;
+uniform vec3 cameraPosition;
 flat out vec3 vSunDisc;
 flat out vec3 vHaloTint;
 flat out vec3 vRimTint;
 flat out vec3 vHaloScale;
+#if CLOUD_STYLE == 1
+flat out vec2 vCloudOrigin;
+flat out vec2 vCloudRamp;
+#endif
 flat out float vUnderground;
 #endif
 
@@ -59,6 +65,16 @@ void main() {
         vHaloTint = tint * visibility;
         vRimTint = tint * ((1.0 - st.rainAmt) * st.dayAmt);
         vHaloScale = vec3(0.22, 0.92, 0.0) + vec3(0.20, 0.23, 0.95) * st.sunsetAmt;
+        #if CLOUD_STYLE == 1 && defined(FAST_SKY)
+        // Pass the base color and span of the two noise layers.
+        vec3 range = vCloudLit - vCloudDark;
+        vCloudDark += range * 0.21;
+        vCloudLit = range;
+        vCloudOrigin = cameraPosition.xz * 0.00072 + frameTimeCounter * vec2(0.00165, 0.00065);
+        float coverage = min(CLOUD_COVERAGE + st.rainAmt * 0.24, 0.88);
+        float edge = 1.075 - coverage;
+        vCloudRamp = vec2(edge, 1.0 / (0.940 - coverage * 0.36 - edge));
+        #endif
         vUnderground = 1.0 - smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
         #endif
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);

@@ -16,6 +16,8 @@ uniform float frameTimeCounter;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 out vec3 vWaterLight;
+flat out vec3 vWaterFill;
+flat out vec3 vWaterTint;
 #include "/lib/lighting.glsl"
 #endif
 
@@ -67,6 +69,8 @@ void main() {
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
         #ifdef HELIOS_FAST_WATER
+        vWaterFill = mix(vZenithCol, vHorizonCol, 0.5) * 0.42;
+        vWaterTint = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt);
         vWaterLight = vec3(0.0);
         #ifdef HANDHELD_LIGHT
         if (max(heldBlockLightValue, heldBlockLightValue2) <= 0)

@@ -37,6 +37,7 @@ const float sunPathRotation = -32.0; // [-60.0 -45.0 -38.0 -32.0 -25.0 -15.0 0.0
 #define WATER_WAVE_STRENGTH 1.00 // [0.25 0.50 0.75 1.00 1.25 1.50 1.75]
 // #define WATER_REFRACTION
 // #define WATER_CAUSTICS
+#define WATER_REFLECTION 1.00 // [0.00 0.25 0.50 0.75 0.85 1.00 1.15 1.25]
 #define WATER_CLARITY 1.00 // [0.50 0.75 1.00 1.25 1.50 1.75]
 // #define WET_GROUND_RAIN
 
@@ -52,6 +53,7 @@ const float sunPathRotation = -32.0; // [-60.0 -45.0 -38.0 -32.0 -25.0 -15.0 0.0
 #define CAVE_BRIGHTNESS 0.12 // [0.02 0.04 0.06 0.08 0.12 0.16 0.22 0.30]
 
 // --- Camera & Post Processing ---
+#define COLOR_TEMPERATURE 2 // [0 1 2 3 4]
 #define TONEMAP_MODE 4 // [1 2 3 4]
 // #define BLOOM_GLOW
 #define BLOOM_STRENGTH 0.38 // [0.10 0.20 0.30 0.38 0.50 0.65 0.80 1.00]

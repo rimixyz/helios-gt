@@ -42,6 +42,12 @@ void main() {
         if (isEyeInWater == 1) hdr *= vec3(0.76, 0.96, 1.08);
     #endif
 
+    // White balance in linear light. Neutral compiles out completely.
+    #if COLOR_TEMPERATURE != 2
+        const float warmth = float(COLOR_TEMPERATURE - 2);
+        hdr *= vec3(1.0) + vec3(0.065, -0.007, -0.120) * warmth;
+    #endif
+
     // Exposure -> Natural GT / AgX / ACES -> Color Grading + Anti-Banding Dither
     vec3 srgb = tonemapToSRGB(hdr * EXPOSURE);
     srgb = applyColorGrading(srgb, texCoord, gl_FragCoord.xy);

@@ -1,19 +1,59 @@
-# ☀️ Helios GT
+# Helios GT 1.5
 
-> **Visual realista e cinematográfico no Minecraft, construído do zero para voar em placas de entrada — desenvolvido e testado em uma GeForce GT 710 de 1 GB.**
+Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
-*Read in [English](README.md).*
+[English](README.md) · [Versões](https://github.com/rimixyz/helios-gt/releases) · [Licença MIT](LICENSE)
 
----
+## Primeiros passos
 
-## ✨ Por que Helios GT?
+1. Com o Iris instalado, coloque **`Helios GT v1.5.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
+3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão e mantém os efeitos do antigo **GT 710 Fluido**.
 
-O nome **Helios GT** tem triplo sentido:
-- **Helios** — o deus grego do Sol, inspirando luz solar vibrante, sombras reais, godrays e pores do sol cinematográficos.
-- **Hélio (He)** — um dos elementos mais leves do universo (batizado a partir de *Helios* por ter sido descoberto primeiro na luz do Sol), refletindo o foco obsessivo em leveza.
-- **GT** — afinado diretamente em uma **NVIDIA GeForce GT 710 (1 GB DDR3)**, provando que não é preciso uma RTX para jogar com iluminação realista, água reflexiva e cores fílmicas.
+O pacote usa GLSL 3.30. A configuração de referência é Minecraft Java 26.4.1 com Iris 1.12.5 e Sodium 0.9.4.
 
-O pacote usa GLSL 3.30 com Iris e Sodium.
+## Perfis de qualidade
+
+Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perder seus ajustes de exposição, temperatura, cores, tochas ou intensidade dos reflexos.
+
+| Perfil | Sombras | O que muda |
+| --- | --- | --- |
+| **Baixo** | Sem projeção | Mantém a luz ambiente, as tochas, as nuvens, as ondas e o reflexo do céu. Os reflexos de blocos e o halo ficam desligados. |
+| **Médio** · padrão | 512 px · 32 blocos | Acrescenta sombras do terreno e do seu personagem. Recomendado para a GT 710. |
+| **Alto** | 512 px · 32 blocos | Adiciona halo, raios de sol, luz nas folhas, chão molhado e iluminação detalhada. Equivale ao antigo Turbo. |
+| **Muito alto** | 512 px · 32 blocos | Inclui reflexos de objetos visíveis na tela e desenhos de luz no fundo dos rios. Equivale ao antigo Otimizado. |
+| **Ultra** | 1024 px · 96 blocos | Adiciona sombras de outras entidades e plantas baixas, vento, refração e filtros mais refinados. Equivale ao antigo Cinema. |
+
+## Como ajustar a imagem
+
+| Seção | Ajuste recomendado |
+| --- | --- |
+| **Cor e imagem** | Comece com **Natural GT**, temperatura **Neutra** e exposição de **112%**. A temperatura afeta toda a cena. A vivacidade reforça principalmente as cores suaves. |
+| **Iluminação** | Se apenas as tochas parecem alaranjadas, reduza **Calor das tochas**. Use **Luz em cavernas** para enxergar melhor no subsolo sem clarear o dia. |
+| **Sombras** | Com alcance de 32 blocos no Médio, a projeção se mistura à luz do céu entre 14 e 28 blocos. Para ganhar desempenho em florestas, tente 28 de alcance antes de reduzir o perfil. |
+| **Céu e nuvens** | Selecione **Helios** para ajustar a cobertura. A trajetória solar muda a direção e o comprimento das sombras. |
+| **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
+| **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
+| **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+## O que mudou na 1.5
+
+Os cinco perfis agora seguem uma ordem de qualidade. Cada uma das 48 opções tem ajuda em português e inglês. A temperatura e a força dos reflexos começam em valores que preservam a aparência da versão anterior.
+
+O renderizador reaproveita as cores do céu quando o tempo está limpo, evita calcular o halo do sol fora do campo iluminado e antecipa parte dos cálculos da água, da névoa e das sombras. O Médio mantém a resolução nativa da cena e o filtro de sombras da versão 1.4.
+
+Para comparar a fluidez, percorra o mesmo caminho duas vezes, no mesmo horário e com a mesma distância de renderização. Espere os chunks carregarem antes de acompanhar o FPS e o tempo de quadro.
+
+## Detalhes técnicos
+
+- O Helios GT reúne o nome do deus grego do Sol, uma referência à leveza do hélio e o nome da placa usada no desenvolvimento.
+- A projeção radial concentra os detalhes das sombras perto da câmera. O terreno opaco e as folhas usam caminhos de renderização separados.
+- O céu tem estrelas cintilantes, nuvens animadas e um gradiente no horizonte. Há programas próprios para o Nether e o End.
+- As ondas diminuem em detalhe com a distância. Os perfis com reflexos da cena ou refração leem uma cópia da imagem com metade da largura e da altura. O halo e os raios de sol usam um quarto de cada dimensão.
+- Para testar o menu no repositório, execute `python -B tests/test_settings.py` com Python 3.9 ou mais recente.
+
+<details>
+<summary>Histórico de versões e medições anteriores</summary>
 
 ### Mudanças na v1.4
 
@@ -43,65 +83,19 @@ Para recuperar os reflexos de árvores e construções na água, selecione **Oti
 - O filtro de bloom e os raios solares usam um quarto da largura e da altura da tela. A imagem principal continua em resolução nativa.
 - A luz ambiente nas cavernas ficou mais neutra. A mão e os itens ganharam iluminação mínima, e os raios solares perdem força perto das paredes.
 
----
+### Medições no jogo com a v1.0
 
-## 🌟 Principais Recursos
+Registros históricos em uma GeForce GT 710 de 1 GB DDR3, resolução próxima de 720p e distância de renderização de 8 chunks. O teste usou o perfil `GT710_OTIMIZADO` no Minecraft Java 26.4.1 em um mundo local, com Fabric, Sodium 0.9.4 e Iris 1.12.5. A v1.5 ainda precisa de medições equivalentes no jogo.
 
-- **Sombras em Tempo Real com Distorção Radial:** Distorção não-linear concentra alta nitidez perto do jogador em um shadow map `512×512` Z-only (sem `shadowcolor`), com opções de 1-tap Hardware 2×2 PCF, 2-tap e 4-tap IGN.
-- **Curvas de cor e bloom:** **Natural GT**, **AgX Punchy**, **AgX Natural** e **ACES**, com bloom HDR opcional em 1/4 de resolução (`0.25×0.25`, `236 KB`) otimizado para caber no cache L2 de GPUs de entrada.
-- **Céu Físico & Nuvens 2D Volumosas:** Espalhamento Rayleigh/Mie, disco solar HDR, lua com crateras procedurais, estrelas cintilantes, nuvens 2D iluminadas com bordas suaves e fusão no horizonte (além de suporte a nuvens vanilla e Skyboxify).
-- **Raios de Sol (Godrays) com Early-Out:** Feixes dourados atravessando copas e montanhas — desligados automaticamente em cavernas (`eyeBrightnessSmooth`) e quando o sol está atrás da câmera.
-- **Água Realista:** Ondas animadas com LOD de distância, absorção de cor por profundidade (Beer-Lambert), cáusticas projetadas no fundo sem esticar em paredes, brilho especular GGX, reflexos Screen-Space (SSR) em meia resolução, refração opcional e Janela de Snell debaixo d'água.
-- **Noites e Cavernas Atmosféricas:** Meia-noite estrelada de verdade com **efeito Purkinje** sutil (luar frio natural longe de fogueiras), **gradiente térmico de fogo** em tochas/lanternas/lava (núcleo creme-dourado virando âmbar quente), luz dinâmica na mão 100% na GPU e minérios brilhantes.
-- **Suporte Completo:** Overworld, **Nether**, **The End** (incluindo *End Flash*), chuva com chão molhado reflexivo, SSS em folhagem + vento opcional, compatibilidade com Cegueira/Escuridão e **opções traduzidas** em **Português (BR)** e **Inglês (US)**.
+| Cena | FPS registrados na v1.0 |
+| --- | ---: |
+| Caverna com tochas | 60 |
+| Montanhas à noite | 40–44 |
+| Rios e desfiladeiros | 34–36 |
+| Selva densa em direção ao sol | 33–35 |
 
----
+</details>
 
-## ⚙️ Perfis Prontos
+## Licença
 
-| Perfil | Ideal Para | Destaques |
-|---|---|---|
-| **Ultra Leve** (`ULTRA_LEVE`) | Intel HD / UHD, notebooks antigos | Sem sombras/godrays; mantém Natural GT, bloom, água com SSR, céu e nuvens |
-| **GT 710 Fluido** (`GT710_FLUIDO`, *Padrão*) | Prioridade para fluidez | Projeção de 32 m, transição gradual das sombras, luz por vértice, ondas e reflexo do céu. Bloom, raios solares, SSR e cáusticas desligados |
-| **Otimizado GT 710** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris integradas | Sombras reais `512px` 32 m (1-tap HW PCF), godrays, SSR, cáusticas, SSS, chão molhado, Natural GT |
-| **GT 710 Turbo** (`GT710_TURBO`) | Prioridade para fluidez perto de água | Mantém as sombras de 32 m, o céu refletido e as ondas. Desativa reflexos de objetos na água (SSR) e cáusticas |
-| **Cinema** (`CINEMA`) | GPUs GTX / RTX / RX e capturas | Sombras `1024px` 96m (4-tap PCF), sombra de grama/entidades, godrays 10 amostras, SSR 12 passos, refração e vento |
-
----
-
-## 📊 Medições no jogo com a v1.0 (GeForce GT 710 1 GB DDR3)
-
-Os números abaixo são registros da v1.0. O desempenho da v1.4 no jogo ainda precisa ser medido nas mesmas condições.
-- **GPU de Referência:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · CPU 4 núcleos · resolução classe 720p
-- **Ambiente:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · Distância de Renderização **8** · Singleplayer · Perfil **`GT710_OTIMIZADO`** (com sombras reais ligadas)
-
-| Cena | FPS Mediano (`p50`) | Observações |
-|---|---:|---|
-| Cavernas (com tocha e minérios brilhantes) | **60 FPS** | Zero vazamento de godrays de dia |
-| Montanhas à noite e céu estrelado | **40–44 FPS** | Sombras da lua + bloom de lava |
-| Rios e desfiladeiros com água SSR | **34–36 FPS** | Reflexos SSR + cáusticas + ondas |
-| Selva densa (olhando pro sol + godrays) | **33–35 FPS** | Com `cutoutLeaves: false` no Sodium |
-
-
----
-
-## ⚡ Configurações Recomendadas no Minecraft / Sodium
-
-1. Experimente desligar **Folhas Recortadas** em áreas de vegetação densa.
-2. **Distância de Simulação → `5` ou `6`** (Singleplayer): Evita sobrecarga no servidor integrado em CPUs de 4 núcleos.
-3. **Desligue o LambDynamicLights** (se instalado): O Helios GT já faz luz dinâmica na mão 100% na GPU sem reconstruir chunks.
-4. Ao usar folhas opacas, experimente `solidLeaves: true` no EntityCulling.
-
----
-
-## 🔧 Instalação
-
-1. Baixe **`Helios GT v1.4.zip`** (requer **Iris Shaders** + OpenGL **3.30+**, Minecraft **1.21.4 – 26.4.1+**).
-2. Coloque o arquivo `.zip` dentro da pasta `.minecraft/shaderpacks/` (sem extrair).
-3. No jogo, acesse **Opções → Gráficos → Pacotes de Shaders**, escolha **`Helios GT v1.4.zip`** e clique em **Aplicar**.
-
----
-
-## 📜 Licença
-
-Criado por **rimixyz** e distribuído sob a **[Licença MIT](LICENSE)** — livre para usar, modificar, compartilhar e incluir em modpacks (incluindo Modrinth e CurseForge), mantendo os créditos.
+Criado por **rimixyz** e distribuído sob a [licença MIT](LICENSE).

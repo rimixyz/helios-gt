@@ -1,24 +1,59 @@
-# ☀️ Helios GT
+# Helios GT 1.5
 
-> **Realistic, cinematic Minecraft visuals engineered from scratch to fly on entry-level GPUs — built and benchmarked on a 1 GB GeForce GT 710.**
+A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.4%20--%2026.4.1+-2ea44f?style=flat-square)](https://github.com/rimixyz/helios-gt/releases)
-[![Iris Shaders](https://img.shields.io/badge/Loader-Iris%201.8%2B%20%7C%20OpenGL%203.30-4c8bf5?style=flat-square)](https://irisshaders.dev)
-[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
-[![Author](https://img.shields.io/badge/Author-rimixyz-8b5cf6?style=flat-square)](https://github.com/rimixyz)
+[Português (Brasil)](README.pt-BR.md) · [Releases](https://github.com/rimixyz/helios-gt/releases) · [MIT license](LICENSE)
 
-*Leia em [Português (Brasil)](README.pt-BR.md).*
+## Getting started
 
----
+1. With Iris installed, place **`Helios GT v1.5.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
+3. Open the shader pack settings to choose a profile. **Medium** is the default and keeps the effects of the former **GT 710 Smooth** profile.
 
-## ✨ Why Helios GT?
+The pack uses GLSL 3.30. The reference setup runs Minecraft Java 26.4.1 with Iris 1.12.5 and Sodium 0.9.4.
 
-The name **Helios GT** carries a triple meaning:
-- **Helios** — the Greek god of the Sun, inspiring blazing golden sunlight, crisp real-time shadows, godrays, and cinematic sunsets.
-- **Helium (He)** — one of the lightest elements in the universe (named after *Helios* because it was discovered in sunlight first), reflecting an ultra-lightweight GPU footprint.
-- **GT** — tuned and forged directly on an **NVIDIA GeForce GT 710 (1 GB DDR3)**, proving you don't need an RTX card to enjoy realistic lighting, reflective water, and filmic color.
+## Quality profiles
 
-The shader pack uses GLSL 3.30 with Iris and Sodium.
+Each level builds on the previous one. Switching profiles preserves your exposure, temperature, color, torch warmth and reflection strength settings.
+
+| Profile | Shadows | What changes |
+| --- | --- | --- |
+| **Low** | No projected shadows | Keeps ambient light, torches, clouds, waves and sky reflections. Scene reflections and bloom are off. |
+| **Medium** · default | 512 px · 32 blocks | Adds terrain and player shadows. Recommended for the GT 710. |
+| **High** | 512 px · 32 blocks | Adds bloom, sun rays, leaf lighting, wet ground and detailed shading. Previously Turbo. |
+| **Very High** | 512 px · 32 blocks | Adds reflections of objects visible on screen and light patterns on the riverbed. Previously Optimized. |
+| **Ultra** | 1024 px · 96 blocks | Adds shadows for other entities and low plants, wind, refraction and finer filtering. Previously Cinema. |
+
+## Tuning the picture
+
+| Section | Starting point |
+| --- | --- |
+| **Color and image** | Start with **Natural GT**, **Neutral** temperature and **112%** exposure. Temperature changes the whole image. Vibrance mainly affects muted colors. |
+| **Lighting** | If only torchlight looks too orange, reduce **Torch warmth**. Raise **Cave light** to see underground without brightening daylight. |
+| **Shadows** | At the Medium setting of 32 blocks, projected shadows blend into skylight between 14 and 28 blocks. Try a distance of 28 in dense forests before dropping a profile. |
+| **Sky and clouds** | Select **Helios** to adjust cloud cover. The sun path changes the direction and length of shadows. |
+| **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
+| **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
+| **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+## Changes in 1.5
+
+Five profiles now follow a consistent quality scale. All 48 settings have tooltips in English and Brazilian Portuguese. The new temperature and reflection controls preserve the previous look at their defaults.
+
+The renderer reuses clear-weather sky colors, skips the solar halo on rays facing away from the sun and moves some water, fog and shadow calculations to vertices. Medium keeps the native scene resolution and shadow filter from 1.4.
+
+To compare frame pacing, walk the same route twice at the same time of day and render distance. Let chunks load before checking frame times and FPS.
+
+## Technical notes
+
+- Helios GT takes its name from the Greek sun god, the lightness of helium and the graphics card used during development.
+- A radial projection concentrates shadow detail near the camera. Opaque terrain and cutout foliage have separate rendering paths.
+- The sky features twinkling stars, moving clouds and a gradient at the horizon. The Nether and End have dedicated programs.
+- Waves reduce fine detail at a distance. Scene reflections and refraction read a copy of the scene at half width and height. Bloom and sun rays use one quarter of each dimension.
+- To check the menu from a source checkout, run `python -B tests/test_settings.py` with Python 3.9 or newer.
+
+<details>
+<summary>Earlier releases and historical measurements</summary>
 
 ### Changes in v1.4
 
@@ -48,81 +83,19 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 - Bloom filtering and sun shafts run at one quarter of the screen width and height. The main image stays at native resolution.
 - Caves have a more neutral ambient light. Held items have a minimum fill light, and sun shafts fade near foreground walls.
 
----
+### In-game observations from v1.0
 
-## 🌟 Key Features
+Historical results on a GeForce GT 710 with 1 GB DDR3, near 720p and an eight-chunk render distance. These figures came from the `GT710_OTIMIZADO` profile in Minecraft Java 26.4.1 singleplayer with Fabric, Sodium 0.9.4 and Iris 1.12.5. Equivalent in-game measurements for 1.5 are still pending.
 
-- **Real-Time Distorted Shadows:** Non-linear radial distortion packs high near-player shadow detail into a tiny `512×512` Z-only shadow map (zero `shadowcolor` buffers), with 1-tap hardware 2×2 PCF, 2-tap, and 4-tap IGN options.
-- **Tone mapping and bloom:** **Natural GT**, **AgX Punchy**, **AgX Natural** and **ACES**, with an optional quarter-resolution (`0.25×0.25`, `236 KB`) HDR bloom pre-filter designed to stay inside low-end GPU L2 caches.
-- **Physically Inspired Sky & Volumetric-Style 2D Clouds:** Rayleigh/Mie atmospheric scattering, HDR sun disc, procedural moon maria, twinkling night stars, directional-lit fluffy 2D clouds with horizon melt, plus vanilla cloud and custom Skyboxify support.
-- **Early-Out Radial Godrays:** Soft golden sunbeams cutting through trees and cliffs — automatically skipped underground (via `eyeBrightnessSmooth`) and when facing away from the sun.
-- **Realistic Water & Reflections:** Multi-wave animated normals with distance LOD, Beer-Lambert depth absorption, sun-projected riverbed caustics (masked cleanly off vertical walls), GGX golden specular sparkle, long-range half-res Screen-Space Reflections (SSR), optional refraction, and underwater Snell's Window.
-- **Atmospheric Nights & Caves:** True starry midnight skies with a subtle **Purkinje shift** so moonlight feels cool and natural while torches, campfires, lanterns, and lava pop with a **blackbody warm-to-amber firelight gradient**.
-- **Gameplay Essentials Included:** GPU dynamic handheld lighting (zero chunk rebuilds!), subtle emissive ores, rain-wet reflective ground, foliage subsurface scattering (SSS) & optional waving foliage, Blindness/Darkness compatibility, and custom **Nether** & **The End** atmospheres (with End Flash support).
-- **Customizable options** fully localized in **English (`en_US`)** and **Brazilian Portuguese (`pt_BR`)**.
+| Scene | Recorded FPS in v1.0 |
+| --- | ---: |
+| Torchlit cave | 60 |
+| Mountains at night | 40–44 |
+| Rivers and canyons | 34–36 |
+| Dense jungle facing the sun | 33–35 |
 
----
+</details>
 
-## ⚙️ Built-In Profiles
+## License
 
-| Profile | Best For | Highlights |
-|---|---|---|
-| **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops | Shadows & godrays off, Natural GT + bloom + SSR water + sky & clouds |
-| **GT 710 Smooth** (`GT710_FLUIDO`, *Default*) | Low frame times | 32 m projection, gradual shadow transition, vertex lighting, waves and reflected sky. Bloom, sun shafts, SSR and caustics off |
-| **GT 710 Optimized** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, Natural GT |
-| **GT 710 Turbo** (`GT710_TURBO`) | Better frame times around water | Keeps 32 m shadows, reflected sky and waves. Disables screen-space reflections of objects and caustics |
-| **Cinema** (`CINEMA`) | GTX / RTX / RX GPUs & screenshots | `1024px` 96m 4-tap rotated PCF shadows, grass & entity shadows, 10-sample godrays, 12-step SSR, water refraction, waving foliage |
-
----
-
-## 📊 In-game results for v1.0 (GeForce GT 710 1 GB DDR3)
-
-These are observations from v1.0. In-game performance for v1.4 has yet to be measured under the same conditions.
-- **Reference GPU:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · 4-core CPU · 720p-class resolution
-- **Setup:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · View Distance **8** · Singleplayer · Profile: **`GT710_OTIMIZADO`** (real-time shadows ON)
-
-| Scene | Median FPS (`p50`) | Notes |
-|---|---:|---|
-| Caves (with torchlight & emissive ores) | **60 FPS** | Zero daytime godray leak underground |
-| Nighttime mountains & starry sky | **40–44 FPS** | Real-time moon shadows + lava bloom |
-| Rivers & canyons with SSR water | **34–36 FPS** | Half-res SSR + caustics + waves |
-| Dense Jungle treetops (facing sun + godrays) | **33–35 FPS** | With Sodium `cutoutLeaves: false` (Early-Z) |
-
-
----
-
-## ⚡ Recommended Minecraft & Sodium Settings (Low-End GPUs)
-
-To get the absolute most out of **Helios GT** on low-end or integrated GPUs:
-1. Try disabling **Cutout Leaves** in areas with dense foliage.
-2. **Simulation Distance → `5` or `6`** (Singleplayer): Keeps 4-core CPUs from bottlenecking the integrated server while generating chunks.
-3. **Disable LambDynamicLights** (if installed): Helios GT already includes 100% GPU-based **Handheld Light** (`HANDHELD_LIGHT`) that never triggers chunk mesh rebuilds.
-4. With opaque leaves, try `solidLeaves: true` in EntityCulling.
-
----
-
-## 🔧 Requirements & Installation
-
-- **Minecraft Java Edition:** `1.21.4` – `26.4.1+`
-- **Shader Loader:** **Iris Shaders** (recommended with **Sodium**) · OpenGL **3.30** or newer
-- **Install:**
-  1. Download **`Helios GT v1.4.zip`**.
-  2. Place the `.zip` file inside your `.minecraft/shaderpacks/` folder (do **not** extract it).
-  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.4.zip`**, and click **Apply**.
-
----
-
-## 🛠️ Engineering Highlights (Under the Hood)
-
-- **Zero `pow()` and zero `computeSkyTime()`** across all fragment shaders.
-- **AgX Punchy** with a fitted contrast curve and combined saturation and outset matrices.
-- **Full vertex hoisting:** world sky ray, cloud colors, sun shaft parameters, and first-person hand shadow lookup run once per quad/vertex instead of per pixel.
-- **Orthographic diagonal shadow projection** (skips full `mat4 * vec4` and `/w` division) and exact 2-MAD `screenDepthToViewZ` in the projected SSR march and refinement.
-- **Dedicated `gbuffers_terrain_solid` Early-Z path** and Z-only `shadow_solid` pass (`shadowTranslucent=false`, zero `shadowcolor` attachments).
-- **Iris-safe auxiliary buffer layout:** `colortex0` (full-res `R11F_G11F_B10F`), `colortex4` (`0.5×0.5` Overworld water SSR), `colortex5` (`0.25×0.25` bloom and sun shafts).
-
----
-
-## 📜 License
-
-Created by **rimixyz** and released under the **[MIT License](LICENSE)** — free to use, modify, share, and include in modpacks (including Modrinth & CurseForge) with attribution.
+Created by **rimixyz** and distributed under the [MIT license](LICENSE).

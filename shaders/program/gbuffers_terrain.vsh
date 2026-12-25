@@ -15,11 +15,11 @@ out vec3 vShadowNdc;
 #endif
 #include "/lib/lighting.glsl"
 uniform float nightVision;
-#ifdef HELIOS_VERTEX_FOG
 uniform float far;
 uniform float blindness;
 uniform float darknessFactor;
 uniform int isEyeInWater;
+#ifdef HELIOS_VERTEX_FOG
 uniform ivec2 eyeBrightnessSmooth;
 #endif
 uniform int heldBlockLightValue;
@@ -60,6 +60,7 @@ out vec4 vFog;
 #else
 flat out vec3 vHorizonCol;
 flat out vec2 vSunTime;
+flat out float vFogStartSq;
 #endif
 #elif defined(DIM_OVERWORLD)
 flat out vec3 vSunDir;
@@ -125,20 +126,37 @@ void main() {
         #ifdef HELIOS_VERTEX_LIGHT
         vLightDir = st.lightDir;
         vDay = st.dayAmt;
+        vec3 zenith;
+        vec3 direct;
         #ifdef HELIOS_VERTEX_FOG
-        vec3 vHorizonCol = getHorizonColor(st);
+        vec3 vHorizonCol;
+        #endif
+        // Past twilight all color ramps have reached an endpoint.
+        bool clearDay = st.sunHeight >= 0.27 && st.rainAmt == 0.0;
+        bool clearNight = st.sunHeight <= -0.19 && st.rainAmt == 0.0;
+        if (clearDay || clearNight) {
+            zenith = clearDay ? DAY_ZENITH : NIGHT_ZENITH;
+            vHorizonCol = clearDay ? DAY_HORIZON : NIGHT_HORIZON;
+            direct = clearDay ? DAY_SUN : NIGHT_MOON;
+        } else {
+            zenith = getZenithColor(st);
+            vHorizonCol = getHorizonColor(st);
+            direct = getSunLightColor(st) + getMoonLightColor(st);
+        }
+        #ifdef HELIOS_VERTEX_FOG
         float len2 = dot(pPos, pPos);
         float inv = inversesqrt(max(len2, 1e-8));
         float distanceToEye = len2 * inv;
         vFog = overworldFogLayer(pPos, distanceToEye, pPos * inv, st, vHorizonCol, far,
                                  isEyeInWater, float(eyeBrightnessSmooth.y) / 240.0, nightVision, blindness, darknessFactor);
         #else
-        vHorizonCol = getHorizonColor(st);
         vSunTime = vec2(st.sunsetAmt, st.sunHeight);
+        vFogStartSq = isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001
+                    ? -1.0 : min(256.0, 0.49 * far * far);
         float distanceToEye = length(pPos);
         #endif
         float ao = mix(0.35, 1.0, saturate(vanillaAO));
-        vAmbient = surfaceAmbient(worldNormal, lmCoord.y, getZenithColor(st), vHorizonCol,
+        vAmbient = surfaceAmbient(worldNormal, lmCoord.y, zenith, vHorizonCol,
                                   st.dayAmt, st.rainAmt, nightVision) * ao;
 
         // Interpolate the existing block lightmap with the ambient term.
@@ -165,8 +183,14 @@ void main() {
                                    worldNormal, vLightDir, ndl, foliage);
         #endif
         float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);
-        vSunFlux = (getSunLightColor(st) + getMoonLightColor(st)) *
+        vSunFlux = direct *
             (diffuse * directAO * smoothstep(0.14, 0.63, lmCoord.y));
+        #ifdef TERRAIN_SOLID
+        // Shadow strength is uniform. Fold its constant contribution into
+        // ambient light, leaving one multiply-add per pixel on solid blocks.
+        vAmbient += vSunFlux * (1.0 - SHADOW_STRENGTH);
+        vSunFlux *= SHADOW_STRENGTH;
+        #endif
         #else
         vSunDir     = st.sunDir;
         vLightDir   = st.lightDir;
