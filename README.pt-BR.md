@@ -1,4 +1,4 @@
-# Helios GT 1.7
+# Helios GT 1.1.0
 
 Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
@@ -6,9 +6,9 @@ Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeFo
 
 ## Primeiros passos
 
-1. Com o Iris instalado, coloque **`Helios GT v1.7.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+1. Com o Iris instalado, coloque **`Helios.GT.v1.1.0.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
 2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
-3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão e mantém os efeitos do antigo **GT 710 Fluido**.
+3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão recomendado para a GT 710.
 
 O pacote usa GLSL 3.30. A configuração de referência é Minecraft Java 26.4.1 com Iris 1.12.5 e Sodium 0.9.4.
 
@@ -20,9 +20,9 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | --- | --- | --- |
 | **Baixo** | Sem projeção | Mantém a luz ambiente, as tochas, as nuvens, as ondas e o reflexo do céu. Os reflexos de blocos e o halo ficam desligados. |
 | **Médio** · padrão | 512 px · 32 blocos | Acrescenta sombras do terreno e do seu personagem. Recomendado para a GT 710. |
-| **Alto** | 512 px · 32 blocos | Adiciona halo, raios de sol, luz nas folhas, chão molhado e iluminação detalhada. Equivale ao antigo Turbo. |
-| **Muito alto** | 512 px · 32 blocos | Inclui reflexos de objetos visíveis na tela e desenhos de luz no fundo dos rios. Equivale ao antigo Otimizado. |
-| **Ultra** | 1024 px · 96 blocos | Adiciona sombras de outras entidades e plantas baixas, vento, refração e filtros mais refinados. Equivale ao antigo Cinema. |
+| **Alto** | 512 px · 32 blocos | Adiciona halo, raios de sol, luz nas folhas, chão molhado e iluminação detalhada. |
+| **Muito alto** | 512 px · 32 blocos | Inclui reflexos de objetos visíveis na tela e desenhos de luz no fundo dos rios. |
+| **Ultra** | 1024 px · 96 blocos | Adiciona sombras de outras entidades e plantas baixas, vento, refração e filtros mais refinados. |
 
 ## Como ajustar a imagem
 
@@ -36,28 +36,37 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
 
-## O que mudou na 1.7
+## Da 1.0 para a 1.1.0
 
-No Médio, o shader agora consulta a textura e a sombra das folhas em paralelo. No Baixo e no Médio, só os pixels visíveis da textura recebem a cor noturna, a luz da mão e a neblina. O cálculo da neblina também ficou mais simples nas copas que atravessam a faixa de 16 blocos.
+**Médio** é o novo padrão para a GT 710. Ele mantém a resolução nativa, as sombras do terreno e do jogador, as ondas e o reflexo do céu. Para recuperar os efeitos do antigo **GT 710 Otimizado**, escolha **Muito alto** e ajuste a distância de sombras para **48 blocos**. Assim você recupera o bloom, os raios de sol, o brilho do chão molhado, a iluminação detalhada das folhas, os reflexos de objetos na tela e a luz projetada no fundo dos rios.
 
-As cinco predefinições, a distância das sombras e a transparência das folhas continuam iguais. Na GT 710, o Médio reproduziu os 80 quadros de teste da 1.6 pixel por pixel, incluindo mata densa, árvores distantes, chuva e cenas à noite. Os testes usaram cenas sintéticas e compararam a saída RGBA8.
+### Tempo de GPU na GeForce GT 710
 
-## O que mudou na 1.6
+Mediana em milissegundos por quadro. Quanto menor, melhor. As duas reduções usam a 1.0 como referência.
 
-O Médio continua com resolução nativa, sombras do personagem e os mesmos ajustes de cor, luz e água da 1.5. Os cinco perfis mantêm todos os seus efeitos.
+| Cena | 1.0 padrão | Médio | Redução | Muito alto a 48 blocos | Redução |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mata densa | 12,562 | 6,456 | 48,6% | 12,476 | 0,7% |
+| Troncos e capim | 12,397 | 6,082 | 50,9% | 11,817 | 4,7% |
+| Planície | 8,877 | 3,918 | 55,9% | 8,091 | 8,9% |
+| Bosque | 9,107 | 2,721 | 70,1% | 6,851 | 24,8% |
+| Rio | 14,370 | 4,335 | 69,8% | 10,861 | 24,4% |
+| Noite | 7,163 | 3,076 | 57,1% | 6,593 | 8,0% |
+| Caverna | 4,981 | 2,423 | 51,4% | 4,275 | 14,2% |
+| Tocha na mão | 5,240 | 2,678 | 48,9% | 4,474 | 14,6% |
 
-- O céu evita calcular o disco solar nos pixels fora do sol. À noite, quando a luz solar já chegou a zero, o shader calcula diretamente as estrelas, a lua e as nuvens.
-- No terreno, a leitura da textura e a consulta da sombra podem avançar em paralelo. Na água, o shader calcula as ondas e as sombras enquanto aguarda a profundidade do fundo.
+Foram 101 medições por cena e configuração após aquecimento, em ordem alternada aleatoriamente, com cerca de 0,95 megapixel por quadro. O teste usou os shaders reais com geometria sintética em OpenGL. Ele isola o trabalho de renderização e não mede o FPS do Minecraft, a geração de chunks ou o custo dos mods.
 
-Na GT 710, os 48 quadros de teste do Médio ficaram idênticos aos da 1.5 em cada pixel da saída RGBA8. A comparação usou cenas sintéticas, incluindo crepúsculo, chuva e visão subaquática.
+O Médio reduz o alcance das sombras de 48 para 32 blocos e deixa os efeitos mais caros nos níveis superiores. Isso explica parte importante do ganho. A última coluna aproxima os efeitos e o alcance antigos, com as novas cores e correções ativas. Na mata densa, a diferença de 0,7% nessa configuração é pequena demais para garantir vantagem.
 
-## O que mudou na 1.5
+### O que mudou no jogo
 
-Os cinco perfis agora seguem uma ordem de qualidade. Cada uma das 48 opções tem ajuda em português e inglês. A temperatura e a força dos reflexos começam em valores que preservam a aparência da versão anterior.
-
-O renderizador reaproveita as cores do céu quando o tempo está limpo, evita calcular o halo do sol fora do campo iluminado e antecipa parte dos cálculos da água, da névoa e das sombras. O Médio mantém a resolução nativa da cena e o filtro de sombras da versão 1.4.
-
-Para comparar a fluidez, percorra o mesmo caminho duas vezes, no mesmo horário e com a mesma distância de renderização. Espere os chunks carregarem antes de acompanhar o FPS e o tempo de quadro.
+- **Sombras.** O jogador projeta sombra com o sol e a lua, independentemente da opção de sombras de outras entidades. No Médio, o mapa de 512 × 512 preserva o detalhe próximo. Entre 14 e 28 blocos, a sombra se mistura gradualmente à iluminação do mundo, suavizando o aparecimento das sombras ao caminhar.
+- **Mata e terreno.** O shader calcula parte da iluminação nos vértices, sobrepõe as consultas de textura e de sombra e simplifica a neblina nas copas. O capim escurece na raiz. As folhas mantêm os recortes da textura. O filtro de sombras continua na resolução da cena.
+- **Cores e tochas.** A curva Natural GT reduz a perda de detalhes nas áreas claras e nas roupas escuras. O centro da chama fica mais claro, o entorno continua âmbar e os cabos das tochas e as armações das lanternas deixam de brilhar. A luz das tochas pesa menos sob o sol. O Iris calcula a oscilação da chama uma vez por quadro.
+- **Cavernas.** O céu visto pela saída acompanha o horário mesmo no fundo da caverna. A luz ambiente fica mais neutra, a mão e os itens recebem iluminação mínima e os raios de sol enfraquecem perto das paredes. Uma tocha na mão ainda ilumina por pixel.
+- **Céu e água.** O céu rápido evita cálculos de estrelas durante o dia e de sol à noite. O reflexo da água aproveita as formas principais das nuvens. O shader lê a profundidade do rio enquanto calcula as ondas e as sombras.
+- **Efeitos e menu.** O bloom e os raios de sol compartilham uma etapa a um quarto da largura e da altura da imagem. O menu passou de 3 para 5 perfis e de 44 para 48 opções com ajuda em português e inglês, incluindo controles de temperatura de cor e intensidade dos reflexos.
 
 ## Detalhes técnicos
 
@@ -66,50 +75,6 @@ Para comparar a fluidez, percorra o mesmo caminho duas vezes, no mesmo horário 
 - O céu tem estrelas cintilantes, nuvens animadas e um gradiente no horizonte. Há programas próprios para o Nether e o End.
 - As ondas diminuem em detalhe com a distância. Os perfis com reflexos da cena ou refração leem uma cópia da imagem com metade da largura e da altura. O halo e os raios de sol usam um quarto de cada dimensão.
 - Para testar o menu no repositório, execute `python -B tests/test_settings.py` com Python 3.9 ou mais recente.
-
-<details>
-<summary>Histórico de versões e medições anteriores</summary>
-
-### Mudanças na v1.4
-
-- O **GT 710 Fluido** mantém a sombra projetada com força total até 14 blocos. Entre 14 e 28 blocos, a sombra se mistura aos poucos com a iluminação do céu calculada pelo Minecraft. Telhados e copas ainda podem fazer sombra ao longe. O contorno exato de sombras compridas se perde à distância.
-- A projeção de 32 blocos mantém o mapa de 512 × 512, o detalhe de perto, a filtragem em resolução nativa e a sombra do jogador. Se o jogo pesar em florestas densas, experimente **28** em **Sombras → Distância da Sombra**.
-- O shader interpola a neblina em folhas e grama, mantém o cálculo por pixel no chão sólido e evita cálculos noturnos ao desenhar o céu diurno. O Iris calcula a oscilação das tochas uma vez por quadro. As configurações de cor e os efeitos da água continuam iguais.
-
-### Mudanças na v1.3
-
-- **Natural GT** é a curva de cor padrão. Ela suaviza o brilho das superfícies claras e recupera detalhes nas roupas escuras. As duas curvas AgX e a ACES continuam no menu de câmera.
-- A luz das tochas tem centro claro, bordas quentes e menos influência ao ar livre durante o dia. O brilho da chama depende dos tons da textura para preservar a madeira do cabo e a armação das lanternas.
-- O perfil **GT 710 Fluido** calcula a projeção das sombras nos vértices do terreno e filtra as bordas em resolução nativa. A luz dos blocos também usa os vértices quando as duas mãos estão sem fontes de luz. Ao segurar uma tocha, o shader calcula a distância e a direção da luz por pixel.
-- A água reflete as formas maiores das nuvens perto do horizonte. Os detalhes finos ficam no céu. Na v1.3, o mapa de sombras padrão usava 512 × 512 com alcance de 24 m e incluía o jogador local. Para incluir outros jogadores e criaturas, ative as sombras de outras entidades.
-
-### Mudanças na v1.2
-
-O perfil **GT 710 Fluido** abre com luz do dia mais suave, céu azul mais profundo e vegetação menos amarelada. As bases das plantas escurecem gradualmente. As sombras reais do jogador e do terreno continuam ativas.
-
-A luz difusa é calculada nos vértices do terreno. As sombras, a luz de itens na mão e os minérios luminosos continuam em resolução nativa. O céu é desenhado antes da geometria. Para usar o caminho anterior, desative **Céu Leve** e **Luz Leve no Terreno**.
-
-Para recuperar os reflexos de árvores e construções na água, selecione **Otimizado GT 710 (Reflexos)**.
-
-### Mudanças na v1.1
-
-- O céu visto pela saída de uma caverna mantém a cor do horário. A luz local ainda controla a neblina subterrânea e a água.
-- Os perfis GT 710 projetam a sombra do jogador com o sol e a lua. A opção de sombras de outras entidades controla criaturas e outros jogadores.
-- O filtro de bloom e os raios solares usam um quarto da largura e da altura da tela. A imagem principal continua em resolução nativa.
-- A luz ambiente nas cavernas ficou mais neutra. A mão e os itens ganharam iluminação mínima, e os raios solares perdem força perto das paredes.
-
-### Medições no jogo com a v1.0
-
-Registros históricos em uma GeForce GT 710 de 1 GB DDR3, resolução próxima de 720p e distância de renderização de 8 chunks. O teste usou o perfil `GT710_OTIMIZADO` no Minecraft Java 26.4.1 em um mundo local, com Fabric, Sodium 0.9.4 e Iris 1.12.5. A v1.7 ainda precisa de medições equivalentes no jogo.
-
-| Cena | FPS registrados na v1.0 |
-| --- | ---: |
-| Caverna com tochas | 60 |
-| Montanhas à noite | 40–44 |
-| Rios e desfiladeiros | 34–36 |
-| Selva densa em direção ao sol | 33–35 |
-
-</details>
 
 ## Licença
 

@@ -1,4 +1,4 @@
-# Helios GT 1.7
+# Helios GT 1.1.0
 
 A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
@@ -6,9 +6,9 @@ A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 71
 
 ## Getting started
 
-1. With Iris installed, place **`Helios GT v1.7.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+1. With Iris installed, place **`Helios.GT.v1.1.0.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
 2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
-3. Open the shader pack settings to choose a profile. **Medium** is the default and keeps the effects of the former **GT 710 Smooth** profile.
+3. Open the shader pack settings to choose a profile. **Medium** is the default for the GT 710.
 
 The pack uses GLSL 3.30. The reference setup runs Minecraft Java 26.4.1 with Iris 1.12.5 and Sodium 0.9.4.
 
@@ -20,9 +20,9 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | --- | --- | --- |
 | **Low** | No projected shadows | Keeps ambient light, torches, clouds, waves and sky reflections. Scene reflections and bloom are off. |
 | **Medium** · default | 512 px · 32 blocks | Adds terrain and player shadows. Recommended for the GT 710. |
-| **High** | 512 px · 32 blocks | Adds bloom, sun rays, leaf lighting, wet ground and detailed shading. Previously Turbo. |
-| **Very High** | 512 px · 32 blocks | Adds reflections of objects visible on screen and light patterns on the riverbed. Previously Optimized. |
-| **Ultra** | 1024 px · 96 blocks | Adds shadows for other entities and low plants, wind, refraction and finer filtering. Previously Cinema. |
+| **High** | 512 px · 32 blocks | Adds bloom, sun rays, leaf lighting, wet ground and detailed shading. |
+| **Very High** | 512 px · 32 blocks | Adds reflections of objects visible on screen and light patterns on the riverbed. |
+| **Ultra** | 1024 px · 96 blocks | Adds shadows for other entities and low plants, wind, refraction and finer filtering. |
 
 ## Tuning the picture
 
@@ -36,28 +36,37 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
 
-## Changes in 1.7
+## From 1.0 to 1.1.0
 
-Medium now overlaps leaf texture reads with shadow lookups. On Low and Medium, only the parts of each leaf that pass the alpha test receive night tint, handheld lighting and fog. Canopies crossing the 16-block fog boundary also use a simpler fog calculation.
+**Medium** is the new GT 710 default. It keeps native resolution, terrain and player shadows, waves and sky reflections. To bring back the effects from **GT 710 Optimized**, select **Very High** and set shadow distance to **48 blocks**. This enables bloom, sun shafts, wet surfaces, detailed leaf lighting, screen-space reflections and water caustics.
 
-All five presets, shadow distances and leaf transparency thresholds are unchanged. On a GT 710, Medium matched 1.6 pixel for pixel in 80 synthetic RGBA8 test frames, including dense forests, distant trees, rain and night scenes.
+### GPU time on the GeForce GT 710
 
-## Changes in 1.6
+Median milliseconds per frame. Lower is better. Both reductions are relative to the 1.0 default.
 
-Medium keeps native resolution, player shadows and the same color, lighting and water settings as 1.5. All five profiles retain their effects.
+| Scene | 1.0 default | Medium | Reduction | Very High at 48 blocks | Reduction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dense forest | 12.562 | 6.456 | 48.6% | 12.476 | 0.7% |
+| Trees and grass | 12.397 | 6.082 | 50.9% | 11.817 | 4.7% |
+| Plains | 8.877 | 3.918 | 55.9% | 8.091 | 8.9% |
+| Grove | 9.107 | 2.721 | 70.1% | 6.851 | 24.8% |
+| River | 14.370 | 4.335 | 69.8% | 10.861 | 24.4% |
+| Night | 7.163 | 3.076 | 57.1% | 6.593 | 8.0% |
+| Cave | 4.981 | 2.423 | 51.4% | 4.275 | 14.2% |
+| Held torch | 5.240 | 2.678 | 48.9% | 4.474 | 14.6% |
 
-- The sky skips solar disc calculations outside the disc. Once sunlight drops to zero at night, the shader evaluates the stars, moon and clouds directly.
-- Terrain texture and shadow reads can overlap. Water starts the depth read before computing waves and shadows.
+The test recorded 101 samples per scene and configuration after warm-up, in randomized order, at about 0.95 megapixels per frame. It ran the actual shader programs on synthetic OpenGL geometry. It excludes Minecraft frame pacing, chunk generation and mod overhead. These percentages measure GPU time saved and cannot predict in-game FPS.
 
-On a GT 710, all 48 Medium test frames matched 1.5 pixel for pixel in the RGBA8 output. The comparison used synthetic scenes including twilight, rain and underwater views.
+Medium shortens the shadow range from 48 to 32 blocks and reserves several costly effects for higher profiles. This accounts for much of the gain. The last column approximates the old feature set and range with the new colors and fixes. The 0.7% difference in dense forest at that setting is too small to claim a consistent advantage.
 
-## Changes in 1.5
+### In the world
 
-Five profiles now follow a consistent quality scale. All 48 settings have tooltips in English and Brazilian Portuguese. The new temperature and reflection controls preserve the previous look at their defaults.
-
-The renderer reuses clear-weather sky colors, skips the solar halo on rays facing away from the sun and moves some water, fog and shadow calculations to vertices. Medium keeps the native scene resolution and shadow filter from 1.4.
-
-To compare frame pacing, walk the same route twice at the same time of day and render distance. Let chunks load before checking frame times and FPS.
+- **Shadows.** The local player casts sun and moon shadows independently of other entities. Medium keeps a 512 × 512 map with extra detail nearby. Projected shadows gradually blend into skylight shading between 14 and 28 blocks to reduce visible transitions while walking.
+- **Forests and terrain.** Vertex lighting, overlapping texture and shadow reads, and simpler canopy fog reduce work on dense foliage. Grass darkens at the roots. Leaves keep their texture cutouts and shadows retain native-resolution filtering.
+- **Color and torches.** Natural GT preserves detail in bright surfaces and dark clothing. Flames have a pale core and amber falloff. A mask keeps torch handles and lantern frames dark. Daylight reduces outdoor torch intensity. Iris computes the flicker once per frame.
+- **Caves.** The sky through a cave opening follows the time of day. Ambient light is more neutral, held items receive fill light and sun shafts fade near walls. Handheld lighting still uses per-pixel distance and facing.
+- **Sky and water.** Fast Sky skips stars in daylight and sunlight at night. Water reflects broad cloud shapes and reads riverbed depth while computing waves and shadows.
+- **Effects and controls.** Bloom and sun shafts share a pass at one quarter of each screen dimension. The menu grows from 3 to 5 profiles and from 44 to 48 options with English and Brazilian Portuguese tooltips, including color temperature and reflection strength.
 
 ## Technical notes
 
@@ -66,50 +75,6 @@ To compare frame pacing, walk the same route twice at the same time of day and r
 - The sky features twinkling stars, moving clouds and a gradient at the horizon. The Nether and End have dedicated programs.
 - Waves reduce fine detail at a distance. Scene reflections and refraction read a copy of the scene at half width and height. Bloom and sun rays use one quarter of each dimension.
 - To check the menu from a source checkout, run `python -B tests/test_settings.py` with Python 3.9 or newer.
-
-<details>
-<summary>Earlier releases and historical measurements</summary>
-
-### Changes in v1.4
-
-- **GT 710 Smooth** keeps full projected shadows through 14 blocks. Between 14 and 28 blocks, they gradually blend into shading from Minecraft's skylight. Roofs and foliage can still cast shade at a distance. The exact outline of a long shadow fades out.
-- The 32-block projection keeps the 512 × 512 map, close-up detail, native-resolution filtering and the player's shadow. If dense forests slow down, try **28** under **Shadows → Shadow Distance**.
-- The shader interpolates fog across leaves and grass, keeps per-pixel fog on solid ground and skips unused night calculations in the daytime sky. Iris computes the torch flicker once per frame. The color settings and water effects stay the same.
-
-### Changes in v1.3
-
-- **Natural GT** is the default tone curve. It keeps bright surfaces from washing out and lifts detail in dark clothing. The camera menu still includes both AgX variants and ACES.
-- Torchlight has a pale core and warm falloff. Daylight reduces its contribution outdoors. A brightness mask keeps dark torch handles and lantern frames from glowing.
-- **GT 710 Smooth** projects the shadow coordinates at terrain vertices and filters the shadow map at native resolution. Block lights use vertex lighting while both hands are unlit. A held light still uses per-pixel distance and facing.
-- Water reflects the main cloud shapes at grazing angles. Fine cloud detail stays in the sky. In v1.3 the default used a 512 × 512 shadow map with a 24 m range and included the local player. Enable other entity shadows separately to include nearby players and mobs.
-
-### Changes in v1.2
-
-The **GT 710 Smooth** default softens daylight, deepens the blue sky and reduces yellow tones in foliage. Plant roots darken gradually. Terrain and player shadows remain enabled.
-
-Terrain vertices carry diffuse lighting. Shadow tests, handheld lights and emissive ores still run at native resolution. The sky draws before geometry. Disable **Fast Sky** and **Fast Terrain Lighting** to use the previous rendering paths.
-
-Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and buildings in water.
-
-### Changes in v1.1
-
-- Sky visible through cave entrances follows the time of day. Local skylight still affects underground fog and water.
-- GT 710 profiles include the player's sun and moon shadow. The other entity shadows option controls mobs and other players.
-- Bloom filtering and sun shafts run at one quarter of the screen width and height. The main image stays at native resolution.
-- Caves have a more neutral ambient light. Held items have a minimum fill light, and sun shafts fade near foreground walls.
-
-### In-game observations from v1.0
-
-Historical results on a GeForce GT 710 with 1 GB DDR3, near 720p and an eight-chunk render distance. These figures came from the `GT710_OTIMIZADO` profile in Minecraft Java 26.4.1 singleplayer with Fabric, Sodium 0.9.4 and Iris 1.12.5. Equivalent in-game measurements for 1.7 are still pending.
-
-| Scene | Recorded FPS in v1.0 |
-| --- | ---: |
-| Torchlit cave | 60 |
-| Mountains at night | 40–44 |
-| Rivers and canyons | 34–36 |
-| Dense jungle facing the sun | 33–35 |
-
-</details>
 
 ## License
 
