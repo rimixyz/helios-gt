@@ -147,8 +147,15 @@ void main() {
         float len2 = dot(pPos, pPos);
         float inv = inversesqrt(max(len2, 1e-8));
         float distanceToEye = len2 * inv;
-        vFog = overworldFogLayer(pPos, distanceToEye, pPos * inv, st, vHorizonCol, far,
-                                 isEyeInWater, float(eyeBrightnessSmooth.y) / 240.0, nightVision, blindness, darknessFactor);
+        float eyeLight = float(eyeBrightnessSmooth.y) / 240.0;
+        // Choose the common path with draw-wide uniforms. A canopy can straddle
+        // the 16-block fog boundary many times within a single batch.
+        if (isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
+            vFog = airFogLayer(pPos, distanceToEye, pPos * inv, st, vHorizonCol, far, eyeLight);
+        } else {
+            vFog = overworldFogLayer(pPos, distanceToEye, pPos * inv, st, vHorizonCol, far,
+                                     isEyeInWater, eyeLight, nightVision, blindness, darknessFactor);
+        }
         #else
         vSunTime = vec2(st.sunsetAmt, st.sunHeight);
         vFogStartSq = isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001

@@ -336,7 +336,43 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
     return max(sky, vec3(0.0));
 }
 
-// Atmospheric aerial perspective + chunk border fog (accepts precomputed dist -> zero extra sqrt!)
+// Atmospheric and border fog are both zero near the camera. Cutout
+// vertices can use the same arithmetic on either side of that boundary.
+vec4 airFogLayer(vec3 playerPos, float dist, vec3 worldDir, SkyTime st,
+                 vec3 horizonCol, float farPlane, float eyeSkySmooth) {
+    float eyeSky = smoothstep(0.02, 0.35, eyeSkySmooth);
+    vec3 caveFog = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
+    vec3 outdoor = horizonCol;
+    float sc = saturate(dot(worldDir, st.sunDir));
+    float sunVis = smoothstep(-0.06, 0.10, st.sunHeight) * (1.0 - st.rainAmt * 0.82);
+    if (sunVis > 0.001 && sc > 0.0 && eyeSky > 0.001) {
+        float s2 = sc * sc;
+        float s4 = s2 * s2;
+        float mie = s4 * sc * 0.24 + (s4 * s4 * s4) * 0.38 + s2 * st.sunsetAmt * 0.55;
+        outdoor += mix(vec3(1.15, 0.82, 0.48), vec3(1.68, 0.80, 0.44), st.sunsetAmt) * mie * sunVis;
+    }
+    vec3 fogCol = eyeSky > 0.001 ? mix(caveFog, outdoor, eyeSky) : caveFog;
+
+    float fogAmt = 0.0;
+
+    #ifdef ATMOSPHERIC_FOG
+    // Zero-exp rational approximations: matches exp() fog cleanly without SFU stalls!
+    float heightFactor = 1.0 / (1.0 + max(playerPos.y + 8.0, 0.0) * 0.018);
+    float fogDist = max(dist - 16.0, 0.0); // keep nearby cliffs & trees crisp and contrasty!
+    float density = (0.00145 + st.sunsetAmt * 0.0018 + st.rainAmt * 0.0055) * FOG_DENSITY;
+    float fx = fogDist * density * mix(0.65, 1.30, heightFactor);
+    float aerial = 1.0 - 1.0 / (1.0 + fx + 0.55 * fx * fx);
+    fogAmt = max(fogAmt, aerial * mix(0.32, 0.64, eyeSky));
+    #endif
+
+    #ifdef BORDER_FOG
+    float border = smoothstep(farPlane * 0.70, farPlane * 0.98, dist);
+    fogAmt = max(fogAmt, border);
+    #endif
+
+    return vec4(fogCol * fogAmt, 1.0 - fogAmt);
+}
+
 vec4 overworldFogLayer(
     vec3 playerPos,
     float dist,
@@ -377,43 +413,7 @@ vec4 overworldFogLayer(
         return vec4(vec3(0.65, 0.72, 0.82) * snowFog, 1.0 - snowFog);
     }
 
-    // In deep caves (eyeSky == 0), skip ALL outdoor solar Mie fog math!
-    vec3 caveFog = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
-    float eyeSky = smoothstep(0.02, 0.35, eyeSkySmooth);
-    vec3 fogCol  = caveFog;
-
-    if (eyeSky > 0.001) {
-        vec3 outdoorFog = horizonCol;
-        float sunVis = smoothstep(-0.06, 0.10, st.sunHeight) * (1.0 - st.rainAmt * 0.82);
-        if (sunVis > 0.001) {
-            float sunCos = saturate(dot(worldDir, st.sunDir));
-            vec3 scatterCol = mix(vec3(1.15, 0.82, 0.48), vec3(1.68, 0.80, 0.44), st.sunsetAmt);
-            float s2 = sunCos * sunCos;
-            float s4 = s2 * s2;
-            float mieHor = s4 * sunCos * 0.24 + (s4 * s4 * s4) * 0.38 + s2 * st.sunsetAmt * 0.55;
-            outdoorFog += scatterCol * mieHor * sunVis;
-        }
-        fogCol = mix(caveFog, outdoorFog, eyeSky);
-    }
-
-    float fogAmt = 0.0;
-
-    #ifdef ATMOSPHERIC_FOG
-    // Zero-exp rational approximations: matches exp() fog cleanly without SFU stalls!
-    float heightFactor = 1.0 / (1.0 + max(playerPos.y + 8.0, 0.0) * 0.018);
-    float fogDist = max(dist - 16.0, 0.0); // keep nearby cliffs & trees crisp and contrasty!
-    float density = (0.00145 + st.sunsetAmt * 0.0018 + st.rainAmt * 0.0055) * FOG_DENSITY;
-    float fx = fogDist * density * mix(0.65, 1.30, heightFactor);
-    float aerial = 1.0 - 1.0 / (1.0 + fx + 0.55 * fx * fx);
-    fogAmt = max(fogAmt, aerial * mix(0.32, 0.64, eyeSky));
-    #endif
-
-    #ifdef BORDER_FOG
-    float border = smoothstep(farPlane * 0.70, farPlane * 0.98, dist);
-    fogAmt = max(fogAmt, border);
-    #endif
-
-    vec4 result = vec4(fogCol * fogAmt, 1.0 - fogAmt);
+    vec4 result = airFogLayer(playerPos, dist, worldDir, st, horizonCol, farPlane, eyeSkySmooth);
 
     // Apply Blindness / Warden Darkness AFTER atmospheric fog so it can never be overwritten!
     if (darkEffect > 0.001) {

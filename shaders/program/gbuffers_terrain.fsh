@@ -77,7 +77,7 @@ layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec4 tex = texture(gtexture, texCoord);
-    #ifndef TERRAIN_SOLID
+    #if !defined(TERRAIN_SOLID) && !defined(HELIOS_VERTEX_FOG)
     if (tex.a < alphaTestRef) discard;
     #endif
 
@@ -138,39 +138,50 @@ void main() {
         #endif
         // Let the atlas read and the independent shadow lookup overlap.
         vec3 albedoLinear = toLinear(tex.rgb * tintColor);
-        vec3 surface = albedoLinear;
-        if (vDay < 0.98) {
-            float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
-            surface = mix(surface, luma(surface) * vec3(0.88, 0.96, 1.12), blue * 0.32);
-        }
-        vec3 lit = surface * irradiance;
-        #ifdef HANDHELD_LIGHT
-        if (max(heldBlockLightValue, heldBlockLightValue2) > 0) {
-            float ao = mix(0.35, 1.0, saturate(vanillaAO));
-            vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
-                heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
-            lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vDay);
-        }
-        #endif
-        lit = applyEmission(lit, albedoLinear, matId);
         #ifdef HELIOS_VERTEX_FOG
-        lit = lit * vFog.a + vFog.rgb;
-        #else
-        if (distSq > vFogStartSq) {
-            float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-            SkyTime st;
-            st.dayAmt = vDay;
-            st.nightAmt = 1.0 - vDay;
-            st.sunsetAmt = vSunTime.x;
-            st.rainAmt = rainStrength;
-            st.lightDir = vLightDir;
-            st.sunDir = vLightDir * (vSunTime.y >= 0.0 ? 1.0 : -1.0);
-            st.moonDir = -st.sunDir;
-            st.sunHeight = vSunTime.y;
-            lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
-        }
+        // Overlap the atlas fetch with the shadow lookup. Only covered texels
+        // need the night tint, handheld light, emission and fog below.
+        if (tex.a >= alphaTestRef)
         #endif
-        fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+        {
+            vec3 surface = albedoLinear;
+            if (vDay < 0.98) {
+                float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
+                surface = mix(surface, luma(surface) * vec3(0.88, 0.96, 1.12), blue * 0.32);
+            }
+            vec3 lit = surface * irradiance;
+            #ifdef HANDHELD_LIGHT
+            if (max(heldBlockLightValue, heldBlockLightValue2) > 0) {
+                float ao = mix(0.35, 1.0, saturate(vanillaAO));
+                vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                    heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+                lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vDay);
+            }
+            #endif
+            lit = applyEmission(lit, albedoLinear, matId);
+            #ifdef HELIOS_VERTEX_FOG
+            lit = lit * vFog.a + vFog.rgb;
+            #else
+            if (distSq > vFogStartSq) {
+                float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+                SkyTime st;
+                st.dayAmt = vDay;
+                st.nightAmt = 1.0 - vDay;
+                st.sunsetAmt = vSunTime.x;
+                st.rainAmt = rainStrength;
+                st.lightDir = vLightDir;
+                st.sunDir = vLightDir * (vSunTime.y >= 0.0 ? 1.0 : -1.0);
+                st.moonDir = -st.sunDir;
+                st.sunHeight = vSunTime.y;
+                lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
+            }
+            #endif
+            fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+            return;
+        }
+        #ifdef HELIOS_VERTEX_FOG
+        discard;
+        #endif
     #elif defined(DIM_OVERWORLD)
         SkyTime st;
         st.sunDir    = vSunDir;

@@ -1,4 +1,4 @@
-# Helios GT 1.6
+# Helios GT 1.7
 
 Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
@@ -6,7 +6,7 @@ Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeFo
 
 ## Primeiros passos
 
-1. Com o Iris instalado, coloque **`Helios GT v1.6.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+1. Com o Iris instalado, coloque **`Helios GT v1.7.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
 2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
 3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão e mantém os efeitos do antigo **GT 710 Fluido**.
 
@@ -35,6 +35,12 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+## O que mudou na 1.7
+
+No Médio, o shader agora consulta a textura e a sombra das folhas em paralelo. No Baixo e no Médio, só os pixels visíveis da textura recebem a cor noturna, a luz da mão e a neblina. O cálculo da neblina também ficou mais simples nas copas que atravessam a faixa de 16 blocos.
+
+As cinco predefinições, a distância das sombras e a transparência das folhas continuam iguais. Na GT 710, o Médio reproduziu os 80 quadros de teste da 1.6 pixel por pixel, incluindo mata densa, árvores distantes, chuva e cenas à noite. Os testes usaram cenas sintéticas e compararam a saída RGBA8.
 
 ## O que mudou na 1.6
 
@@ -94,7 +100,7 @@ Para recuperar os reflexos de árvores e construções na água, selecione **Oti
 
 ### Medições no jogo com a v1.0
 
-Registros históricos em uma GeForce GT 710 de 1 GB DDR3, resolução próxima de 720p e distância de renderização de 8 chunks. O teste usou o perfil `GT710_OTIMIZADO` no Minecraft Java 26.4.1 em um mundo local, com Fabric, Sodium 0.9.4 e Iris 1.12.5. A v1.6 ainda precisa de medições equivalentes no jogo.
+Registros históricos em uma GeForce GT 710 de 1 GB DDR3, resolução próxima de 720p e distância de renderização de 8 chunks. O teste usou o perfil `GT710_OTIMIZADO` no Minecraft Java 26.4.1 em um mundo local, com Fabric, Sodium 0.9.4 e Iris 1.12.5. A v1.7 ainda precisa de medições equivalentes no jogo.
 
 | Cena | FPS registrados na v1.0 |
 | --- | ---: |
