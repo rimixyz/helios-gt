@@ -10,7 +10,7 @@ flat in vec3 vRimTint;
 flat in vec3 vHaloScale;
 #if CLOUD_STYLE == 1
 flat in vec2 vCloudOrigin;
-flat in vec2 vCloudRamp;
+flat in vec4 vCloudRamp;
 #endif
 flat in float vUnderground;
 #endif
@@ -86,8 +86,10 @@ void main() {
         if (vSkyParams.x >= 0.06 && worldDir.y < 0.0) {
             float y = worldDir.y;
             vec3 color = mix(vHorizonCol, vHorizonCol * 0.38, saturate(-y * 3.5));
-            float sc = saturate(dot(worldDir, vSunDir));
-            if (sc > 0.0) color += daylightDiscAndHalo(sc, 1.0) * smoothstep(-0.12, -0.02, y);
+            if (vSkyParams.w < 0.87) {
+                float sc = saturate(dot(worldDir, vSunDir));
+                if (sc > 0.0) color += daylightDiscAndHalo(sc, 1.0) * smoothstep(-0.12, -0.02, y);
+            }
             if (vUnderground > 0.0) {
                 vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
                 color = mix(color, cave, vUnderground * smoothstep(0.0, 0.20, -y));
@@ -100,15 +102,39 @@ void main() {
         if (vSkyParams.x <= -0.18 && worldDir.y >= 0.02) {
             float h = pow3(1.0 - saturate(worldDir.y));
             vec3 color = mix(vZenithCol, vHorizonCol, h);
-            float moonVis = 1.0 - vSkyParams.w * 0.80;
+            float storm = saturate(thunderStrength) * vSkyParams.w;
+            float moonVis = (1.0 - vSkyParams.w * 0.94) * (1.0 - storm);
+            float moonDiscVis = saturate(1.0 - vSkyParams.w * 1.45);
             float moonCos = dot(worldDir, vMoonDir);
-            if (moonCos > 0.0) color += moonHaloLight(moonCos, moonVis);
+            if (moonCos > 0.0 && moonVis > 0.001) color += moonHaloLight(moonCos, moonVis);
             SkyTime moon = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 1.0, vSkyParams.z, vSkyParams.w);
             color += computeStars(worldDir, moon, frameTimeCounter);
-            color += moonDiscLight(worldDir, moonCos, moonVis, 1.0);
+            if (moonDiscVis > 0.001) color += moonDiscLight(worldDir, moonCos, moonDiscVis, 1.0);
             #if CLOUD_STYLE == 1
             vec4 clouds = computeClouds2D(worldDir, moon, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
             color = mix(color, clouds.rgb, clouds.a);
+            #endif
+            outColor = vec4(color, 1.0);
+            return;
+        }
+        if (vSkyParams.x >= 0.06 && vSkyParams.w >= 0.87) {
+            float up = saturate(worldDir.y);
+            float h = pow3(1.0 - up);
+            vec3 color = mix(vZenithCol, vHorizonCol, h);
+            #if CLOUD_STYLE == 1
+            if (worldDir.y > 0.015) {
+                vec2 p = (vCloudOrigin + worldDir.xz * (0.126 / (worldDir.y + 0.075))) * 14.0;
+                vec2 detail = mat2(2.96, 2.22, -2.22, 2.96) * p + vec2(17.6, 32.2);
+                float shape = filteredNoise(p);
+                float fine = textureLod(noisetex, detail / float(noiseTextureResolution), 0.0).r;
+                float t = saturate((mix(shape, fine, 0.32) - vCloudRamp.x) * vCloudRamp.y);
+                if (t > 0.0) {
+                    float density = t * t * (3.0 - 2.0 * t);
+                    vec3 cloud = vCloudDark + vCloudLit * (shape * 0.47 + fine * 0.32);
+                    float alpha = density * smoothstep(0.015, 0.21, worldDir.y) * vCloudRamp.z;
+                    color = mix(color, mix(cloud, vHorizonCol, h * vCloudRamp.w), alpha);
+                }
+            }
             #endif
             outColor = vec4(color, 1.0);
             return;

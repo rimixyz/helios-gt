@@ -70,7 +70,12 @@ void main() {
         getCloudColors(st, vCloudLit, vCloudDark);
         #ifdef HELIOS_FAST_WATER
         vWaterFill = mix(vZenithCol, vHorizonCol, 0.5) * 0.42;
-        vWaterTint = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt);
+        vWaterTint = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt) * (1.0 - st.rainAmt * 0.92);
+        // Flip cloud belly/break shading smoothly during rain at zero fragment cost.
+        vec3 lowCol  = mix(vCloudDark, vCloudLit,  st.rainAmt);
+        vec3 highCol = mix(vCloudLit,  vCloudDark, st.rainAmt);
+        vCloudDark = lowCol;
+        vCloudLit  = highCol;
         vWaterLight = vec3(0.0);
         #ifdef HANDHELD_LIGHT
         if (max(heldBlockLightValue, heldBlockLightValue2) <= 0)

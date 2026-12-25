@@ -16,6 +16,7 @@ out vec4 vertColor;
 out vec3 playerPos;
 #ifdef DIM_OVERWORLD
 flat out vec3 vSkyLit;
+out float vWeatherAlpha;
 #endif
 
 void main() {
@@ -28,7 +29,14 @@ void main() {
 
     #ifdef DIM_OVERWORLD
         SkyTime st = computeSkyTime(sunPosition, moonPosition, shadowLightPosition, gbufferModelViewInverse, rainStrength);
-        vSkyLit = mix(getZenithColor(st), getHorizonColor(st), 0.65) * 0.95 + (getSunLightColor(st) + getMoonLightColor(st)) * 0.18;
+        float storm = saturate(thunderStrength) * st.rainAmt;
+        vec3 baseSky = mix(getZenithColor(st), getHorizonColor(st), 0.65) * 0.95
+                     + (getSunLightColor(st) + getMoonLightColor(st)) * 0.18;
+        // Keep rain streaks crisp and readable against dark overcast clouds and rainy nights.
+        vec3 rainSheen = vec3(0.18, 0.21, 0.26) * (st.dayAmt * st.rainAmt * mix(1.0, 0.65, storm))
+                       + vec3(0.014, 0.020, 0.032) * (st.nightAmt * NIGHT_BRIGHTNESS);
+        vSkyLit = baseSky + rainSheen;
+        vWeatherAlpha = 0.76 * (1.0 - smoothstep(18.0, 42.0, length(playerPos)) * 0.35);
     #endif
 
     gl_Position = gl_ProjectionMatrix * vPos;

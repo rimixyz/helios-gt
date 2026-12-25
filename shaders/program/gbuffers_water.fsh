@@ -88,9 +88,12 @@ void main() {
         #ifdef DIM_OVERWORLD
             // Start the depth read before computing independent waves and shadows.
             float floorDepth = texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).r;
+            float waveBoost = 1.0 + vSkyParams.w * 0.42;
+        #else
+            float waveBoost = 1.0;
         #endif
         vec3 worldPos   = playerPos + cameraPosition;
-        vec3 waterNormW = computeWaterNormalWorld(wNorm, worldPos, distSq, frameTimeCounter);
+        vec3 waterNormW = computeWaterNormalWorld(wNorm, worldPos, distSq, frameTimeCounter, waveBoost);
         vec3 waterNormV = safeNormalize(mat3(gbufferModelView) * waterNormW, vec3(0.0, 1.0, 0.0));
 
         if (isEyeInWater == 1 && dot(waterNormW, -worldDir) < 0.0) {
@@ -206,7 +209,7 @@ void main() {
                     vec3 skyRefl = mix(vZenithCol, vHorizonCol, pow3(1.0 - up));
                     float sc = saturate(dot(reflDirW, vSunDir));
                     float s4 = sqr(sqr(sc));
-                    skyRefl += (0.13 * s4 + 0.47 * sqr(sqr(s4))) * vDirectCol * st.dayAmt;
+                    skyRefl += (0.13 * s4 + 0.47 * sqr(sqr(s4))) * vWaterTint * st.dayAmt;
                     #if CLOUD_STYLE == 1
                     if (fresnel > 0.10 && st.dayAmt > 0.01) {
                         vec2 p = cloudPlane(reflDirW, cameraPosition, frameTimeCounter);
@@ -214,7 +217,7 @@ void main() {
                         float density = cloudDensity(shape * 0.68 + 0.16, st.rainAmt);
                         vec3 cloud = mix(vCloudDark, vCloudLit, 0.43 + shape * 0.44);
                         float weight = smoothstep(0.10, 0.24, fresnel) * smoothstep(0.015, 0.21, up);
-                        skyRefl = mix(skyRefl, cloud, density * weight * 0.76 * st.dayAmt);
+                        skyRefl = mix(skyRefl, cloud, density * weight * (0.76 + st.rainAmt * 0.16) * st.dayAmt);
                     }
                     #endif
                     #else
@@ -235,11 +238,11 @@ void main() {
             // GGX Golden Sun / Moon Specular Sparkle (richer sunset gold shimmer!)
             float spec = ggxSunSpecular(waterNormW, -worldDir, st.lightDir, 0.052);
             #ifdef HELIOS_FAST_WATER
-            vec3 specCol = vWaterTint;
+            vec3 sunSparkle = vWaterTint * (spec * effShadow * skyVis * 0.90);
             #else
             vec3 specCol = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt);
+            vec3 sunSparkle = specCol * spec * effShadow * skyVis * (0.90 * (1.0 - st.rainAmt * 0.92));
             #endif
-            vec3 sunSparkle = specCol * spec * effShadow * skyVis * 0.90;
 
             float shoreSoft = (isEyeInWater == 0) ? smoothstep(0.0, 0.14, waterDepth) : 1.0;
             float bodyOpacity = saturate(mix(0.10, 0.86, depthMix)) * shoreSoft;

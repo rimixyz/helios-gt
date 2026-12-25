@@ -1,4 +1,4 @@
-# Helios GT 1.1.0
+# Helios GT 1.1.1
 
 A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
@@ -6,7 +6,7 @@ A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 71
 
 ## Getting started
 
-1. With Iris installed, place **`Helios.GT.v1.1.0.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+1. With Iris installed, place **`Helios.GT.v1.1.1.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
 2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
 3. Open the shader pack settings to choose a profile. **Medium** is the default for the GT 710.
 
@@ -35,6 +35,13 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+## What’s new in 1.1.1
+
+- **True overcast and rainy skies.** Rain and cloudy weather now form a dense storm-cloud deck with darker heavy undersides and silver-slate breaks, hiding the sun and moon discs behind full cloud cover.
+- **Dedicated thunderstorm mood.** Uses Iris `thunderStrength` to deepen cloud bases, diffuse ambient light and storm mist during thunderstorms.
+- **Diffused lighting, rain mist and stormy water.** Harsh sunlit shadows soften into cool overcast lighting, rain haze rolls in closer outdoors without thickening cave fog, sky-exposed surfaces darken when wet even on Medium, rain streaks catch torchlight more clearly, and water becomes choppier and darker with overcast cloud reflections.
+- **Clear weather preserved, rain even faster.** In synthetic GT 710 checks, rain and thunderstorm scenes ran ~2–3% faster than 1.1.0 by skipping solar disc and halo shading under solid overcast skies.
 
 ## From 1.0 to 1.1.0
 

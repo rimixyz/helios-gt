@@ -29,7 +29,8 @@ void main() {
         vec4 sunClip = gbufferProjection * vec4(sunPosition, 1.0);
         vSunScreenUV = (sunClip.xy / max(abs(sunClip.w), 1e-4)) * 0.5 + 0.5;
 
-        float sunVis = smoothstep(0.0, 0.12, st.sunHeight) * (1.0 - st.rainAmt * 0.85);
+        float storm = saturate(thunderStrength) * st.rainAmt;
+        float sunVis = smoothstep(0.0, 0.12, st.sunHeight) * (1.0 - st.rainAmt * 0.96) * (1.0 - storm);
         float facing = smoothstep(0.08, 0.55, sunForwardDot);
         vec3 rayColor = mix(vec3(1.45, 1.05, 0.62), vec3(2.15, 0.82, 0.30), st.sunsetAmt);
         // Multiplying by eyeSky eliminates 100% of daytime godray depth fetches inside caves!

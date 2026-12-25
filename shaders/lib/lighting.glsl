@@ -164,10 +164,10 @@ vec3 computeRainWetness(vec3 albedo, vec3 worldNormal, vec3 worldDir, vec3 zenit
     #ifdef WET_GROUND_RAIN
     if (wetnessAmt > 0.01 && skyLight > 0.75 && worldNormal.y > 0.55) {
         float wetMask = wetnessAmt * smoothstep(0.75, 0.95, skyLight) * smoothstep(0.55, 0.85, worldNormal.y);
-        albedoOut *= mix(1.0, 0.72, wetMask);
+        albedoOut *= mix(1.0, 0.70, wetMask);
         float NdotV = saturate(dot(worldNormal, -worldDir));
-        float f = fresnelSchlick(NdotV, 0.035) * wetMask * 0.48;
-        vec3 reflCol = mix(horizonCol, zenithCol, 0.35);
+        float f = fresnelSchlick(NdotV, 0.045) * wetMask * 0.65;
+        vec3 reflCol = mix(horizonCol, zenithCol, 0.25);
         return reflCol * f;
     }
     #endif
@@ -183,15 +183,19 @@ vec3 caveAmbient(float hemi, float wallContrast, float nightVis) {
 // detailed terrain path. Neutral ground bounce fills outdoor shadows.
 vec3 surfaceAmbient(vec3 normal, float sky, vec3 zenith, vec3 horizon,
                     float day, float rain, float nightVis) {
+    float storm = saturate(thunderStrength) * rain;
     float hemi = normal.y * 0.5 + 0.5;
-    float side = 1.0 - (0.10 + day * 0.08) * abs(normal.x);
-    vec3 ground = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS,
-                      vec3(0.27, 0.235, 0.20), day);
+    float side = 1.0 - (0.10 + day * 0.08 * (1.0 - rain * 0.35)) * abs(normal.x);
+    vec3 rainGround = vec3(0.085, 0.098, 0.115) * mix(1.0, 0.55, storm);
+    vec3 dayGround  = mix(vec3(0.27, 0.235, 0.20), rainGround, rain);
+    vec3 ground = mix(vec3(0.008, 0.011, 0.018) * NIGHT_BRIGHTNESS, dayGround, day);
     vec3 skyFill = mix(zenith, horizon, 0.45);
     skyFill = mix(skyFill, vec3(0.39, 0.40, 0.42), 0.47 * day * (1.0 - rain));
+    vec3 overcastFill = vec3(0.30, 0.345, 0.41) * mix(1.0, 0.52, storm);
+    skyFill = mix(skyFill, overcastFill, rain * day * 0.78);
     vec3 ambient = mix(ground, skyFill, 0.25 + 0.75 * hemi);
     float scale = mix(0.52, 0.46, day * SHADOW_STRENGTH);
-    scale = mix(scale, 0.62, rain * 0.8);
+    scale = mix(scale, mix(0.95, 1.15, day), rain * 0.85);
     return ambient * (side * scale * sky * sky) + caveAmbient(hemi, side, nightVis);
 }
 

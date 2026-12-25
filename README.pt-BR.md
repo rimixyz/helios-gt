@@ -1,4 +1,4 @@
-# Helios GT 1.1.0
+# Helios GT 1.1.1
 
 Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
@@ -6,7 +6,7 @@ Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeFo
 
 ## Primeiros passos
 
-1. Com o Iris instalado, coloque **`Helios.GT.v1.1.0.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+1. Com o Iris instalado, coloque **`Helios.GT.v1.1.1.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
 2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
 3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão recomendado para a GT 710.
 
@@ -35,6 +35,13 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+## Novidades da 1.1.1
+
+- **Céu nublado e chuvoso real.** Durante chuva e tempo nublado, o céu fecha com uma camada densa de nuvens carregadas de base escura e frestas prateadas, escondendo o disco solar e o brilho direto do sol.
+- **Tempestades mais dramáticas.** O shader agora usa `thunderStrength` do Iris para escurecer ainda mais as nuvens, a luz difusa e a névoa durante temporais com raios.
+- **Iluminação difusa e névoa de chuva.** As sombras fortes de sol dão lugar à luz fria e difusa de céu encoberto, a névoa úmida começa mais próxima ao ar livre (sem afetar cavernas), superfícies expostas ao céu escurecem quando molhadas mesmo no Médio, a chuva responde melhor às tochas e a água fica mais agitada e escura refletindo o tempo fechado.
+- **Clima limpo preservado e chuva ainda mais leve.** Nos testes sintéticos na GT 710, a chuva e a tempestade ficaram ~2–3% mais rápidas que na 1.1.0 ao pular o cálculo do disco solar quando o céu está fechado.
 
 ## Da 1.0 para a 1.1.0
 

@@ -69,7 +69,8 @@ void main() {
                 col = max(col, albedo * 1.9);
             }
         #else
-            vec3 col = albedo * mix(0.28 * NIGHT_BRIGHTNESS, 1.35, st.dayAmt);
+            float dayScale = mix(1.35, 0.78 * mix(1.0, 0.60, saturate(thunderStrength)), st.rainAmt);
+            vec3 col = albedo * mix(0.28 * NIGHT_BRIGHTNESS, dayScale, st.dayAmt);
         #endif
         float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
         col = applyOverworldFog(col, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);

@@ -22,7 +22,7 @@ flat out vec3 vRimTint;
 flat out vec3 vHaloScale;
 #if CLOUD_STYLE == 1
 flat out vec2 vCloudOrigin;
-flat out vec2 vCloudRamp;
+flat out vec4 vCloudRamp;
 #endif
 flat out float vUnderground;
 #endif
@@ -59,21 +59,29 @@ void main() {
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
         #ifdef HELIOS_SKY_FIRST
-        float visibility = (1.0 - st.rainAmt * 0.82);
+        float storm = saturate(thunderStrength) * st.rainAmt;
+        float haloVis = saturate(1.0 - st.rainAmt * 1.15) * (1.0 - storm);
+        float discVis = saturate(1.0 - st.rainAmt * 1.45);
         vec3 tint = mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), st.sunsetAmt);
-        vSunDisc = mix(vec3(14.0, 11.2, 7.6), vec3(15.0, 6.2, 2.2), st.sunsetAmt) * visibility;
-        vHaloTint = tint * visibility;
-        vRimTint = tint * ((1.0 - st.rainAmt) * st.dayAmt);
+        vSunDisc = mix(vec3(14.0, 11.2, 7.6), vec3(15.0, 6.2, 2.2), st.sunsetAmt) * discVis;
+        vHaloTint = tint * haloVis;
+        vRimTint = tint * (saturate(1.0 - st.rainAmt * 1.15) * st.dayAmt);
         vHaloScale = vec3(0.22, 0.92, 0.0) + vec3(0.20, 0.23, 0.95) * st.sunsetAmt;
         #if CLOUD_STYLE == 1 && defined(FAST_SKY)
-        // Pass the base color and span of the two noise layers.
-        vec3 range = vCloudLit - vCloudDark;
-        vCloudDark += range * 0.21;
-        vCloudLit = range;
+        // Clear sky: denser noise is sunlit top. Rain sky: denser noise is dark storm belly.
+        vec3 lowCol  = mix(vCloudDark, vCloudLit,  st.rainAmt);
+        vec3 highCol = mix(vCloudLit,  vCloudDark, st.rainAmt);
+        vec3 range   = highCol - lowCol;
+        vCloudDark   = lowCol + range * 0.21;
+        vCloudLit    = range;
         vCloudOrigin = cameraPosition.xz * 0.00072 + frameTimeCounter * vec2(0.00165, 0.00065);
-        float coverage = min(CLOUD_COVERAGE + st.rainAmt * 0.24, 0.88);
-        float edge = 1.075 - coverage;
-        vCloudRamp = vec2(edge, 1.0 / (0.940 - coverage * 0.36 - edge));
+        float clearEdge = 1.075 - CLOUD_COVERAGE;
+        float clearTop  = 0.940 - CLOUD_COVERAGE * 0.36;
+        float edge      = mix(clearEdge, mix(0.08, -0.05, storm), st.rainAmt);
+        float top       = mix(clearTop,  mix(0.46,  0.32, storm), st.rainAmt);
+        float maxAlpha  = mix(0.88, 0.98, st.rainAmt);
+        float horScale  = mix(0.52, 0.72, st.rainAmt);
+        vCloudRamp = vec4(edge, 1.0 / max(top - edge, 0.05), maxAlpha, horScale);
         #endif
         vUnderground = 1.0 - smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
         #endif

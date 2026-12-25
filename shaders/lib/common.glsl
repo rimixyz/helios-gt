@@ -73,6 +73,12 @@ float noise2D(vec2 p) {
 uniform sampler2D noisetex;
 const int noiseTextureResolution = 256;
 
+#ifdef IS_IRIS
+uniform float thunderStrength;
+#else
+const float thunderStrength = 0.0;
+#endif
+
 float filteredNoise(vec2 p) {
     vec2 f = fract(p);
     vec2 uv = floor(p) + f * f * (3.0 - 2.0 * f) + 0.5;

@@ -32,21 +32,23 @@ void main() {
         SkyTime st = computeSkyTime(sunPosition, moonPosition, shadowLightPosition, gbufferModelViewInverse, rainStrength);
         vLightDir  = st.lightDir;
 
+        float storm = saturate(thunderStrength) * st.rainAmt;
         vec3 litDay    = vec3(1.18, 1.15, 1.10);
         vec3 darkDay   = vec3(0.45, 0.54, 0.72);
         vec3 litSunset = vec3(1.85, 0.80, 0.36);
         vec3 darkSunset= vec3(0.24, 0.18, 0.34);
         vec3 litNight  = vec3(0.016, 0.024, 0.048) * NIGHT_BRIGHTNESS;
         vec3 darkNight = vec3(0.004, 0.007, 0.015) * NIGHT_BRIGHTNESS;
-        vec3 litRain   = vec3(0.26, 0.29, 0.35) * mix(1.0, 0.08 * NIGHT_BRIGHTNESS, st.nightAmt);
-        vec3 darkRain  = vec3(0.12, 0.14, 0.19) * mix(1.0, 0.08 * NIGHT_BRIGHTNESS, st.nightAmt);
+        float rainNight = mix(1.0, 0.12 * NIGHT_BRIGHTNESS, st.nightAmt);
+        vec3 litRain   = vec3(0.18, 0.21, 0.25) * mix(1.0, 0.45, storm) * rainNight;
+        vec3 darkRain  = vec3(0.055, 0.066, 0.085) * mix(1.0, 0.40, storm) * rainNight;
 
         vec3 cLit  = mix(litNight, litDay, st.dayAmt);
         vec3 cDark = mix(darkNight, darkDay, st.dayAmt);
         cLit  = mix(cLit,  litSunset,  st.sunsetAmt * 0.88);
         cDark = mix(cDark, darkSunset, st.sunsetAmt * 0.85);
-        vCloudLit  = mix(cLit,  litRain,  st.rainAmt * 0.85) * CLOUD_BRIGHTNESS;
-        vCloudDark = mix(cDark, darkRain, st.rainAmt * 0.85) * CLOUD_BRIGHTNESS;
+        vCloudLit  = mix(cLit,  litRain,  st.rainAmt * 0.96) * CLOUD_BRIGHTNESS;
+        vCloudDark = mix(cDark, darkRain, st.rainAmt * 0.96) * CLOUD_BRIGHTNESS;
     #endif
 
     gl_Position = gl_ProjectionMatrix * vPos;

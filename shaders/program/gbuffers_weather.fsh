@@ -17,6 +17,7 @@ in vec4 vertColor;
 in vec3 playerPos;
 #ifdef DIM_OVERWORLD
 flat in vec3 vSkyLit;
+in float vWeatherAlpha;
 #endif
 
 /* RENDERTARGETS: 0 */
@@ -30,8 +31,8 @@ void main() {
 
     #ifdef DIM_OVERWORLD
         vec3 artLit = computeArtificialLight(lmCoord.x, playerPos, vec3(0.0, 1.0, 0.0), heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
-        vec3 col = albedo * (vSkyLit * (0.20 + 0.80 * lmCoord.y) + artLit);
-        fragColor = vec4(sanitizeHDR(col), tex.a * 0.68);
+        vec3 col = albedo * (vSkyLit * (0.25 + 0.75 * lmCoord.y) + artLit * 1.55);
+        fragColor = vec4(sanitizeHDR(col), tex.a * vWeatherAlpha);
     #else
         fragColor = vec4(sanitizeHDR(albedo), tex.a * 0.68);
     #endif

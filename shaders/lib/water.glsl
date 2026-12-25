@@ -28,12 +28,12 @@ vec2 waterWaveGradient(vec2 worldXZ, float timeSec, float distSq) {
     return g * WATER_WAVE_STRENGTH;
 }
 
-vec3 computeWaterNormalWorld(vec3 baseNormalWorld, vec3 worldPos, float distSq, float timeSec) {
+vec3 computeWaterNormalWorld(vec3 baseNormalWorld, vec3 worldPos, float distSq, float timeSec, float waveBoost) {
     #ifdef WATER_WAVES
     float horiz = saturate(abs(baseNormalWorld.y));
     // Early-out on vertical waterfalls (saves cos() ops & keeps smooth vertical flow)
     if (horiz < 0.01) return baseNormalWorld;
-    vec2 grad = waterWaveGradient(worldPos.xz + vec2(worldPos.y * 0.35), timeSec, distSq) * horiz;
+    vec2 grad = waterWaveGradient(worldPos.xz + vec2(worldPos.y * 0.35), timeSec, distSq) * (horiz * waveBoost);
     vec3 perturbed = normalize(vec3(-grad.x, baseNormalWorld.y >= 0.0 ? 1.0 : -1.0, -grad.y));
     #ifdef HELIOS_FAST_WATER
     if (horiz > 0.999) return perturbed;

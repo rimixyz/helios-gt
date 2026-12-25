@@ -31,6 +31,7 @@ in vec2 mc_midTexCoord;
 
 uniform float frameTimeCounter;
 uniform float rainStrength;
+uniform float wetness;
 uniform vec3 cameraPosition;
 uniform vec3 sunPosition;
 uniform vec3 moonPosition;
@@ -158,13 +159,25 @@ void main() {
         }
         #else
         vSunTime = vec2(st.sunsetAmt, st.sunHeight);
+        float fogNear = (st.rainAmt > 0.0) ? mix(16.0, 9.0, st.rainAmt) : 16.0;
         vFogStartSq = isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001
-                    ? -1.0 : min(256.0, 0.49 * far * far);
+                    ? -1.0 : min(fogNear * fogNear, 0.49 * far * far);
         float distanceToEye = length(pPos);
         #endif
         float ao = mix(0.35, 1.0, saturate(vanillaAO));
+        float damp = 1.0;
+        if (wetness > 0.01 && lmCoord.y > 0.75 && worldNormal.y > 0.55) {
+            #ifndef TERRAIN_SOLID
+            bool isFoliageMat = (matId >= 10002 && matId <= 10007 && matId != 10005);
+            if (!isFoliageMat)
+            #endif
+            {
+                float wetMask = wetness * smoothstep(0.75, 0.95, lmCoord.y) * smoothstep(0.55, 0.85, worldNormal.y);
+                damp = mix(1.0, 0.82, wetMask);
+            }
+        }
         vAmbient = surfaceAmbient(worldNormal, lmCoord.y, zenith, vHorizonCol,
-                                  st.dayAmt, st.rainAmt, nightVision) * ao;
+                                  st.dayAmt, st.rainAmt, nightVision) * (ao * damp);
 
         // Interpolate the existing block lightmap with the ambient term.
         // When a hand emits light the fragment shader combines both sources
@@ -191,7 +204,7 @@ void main() {
         #endif
         float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);
         vSunFlux = direct *
-            (diffuse * directAO * smoothstep(0.14, 0.63, lmCoord.y));
+            (diffuse * directAO * damp * smoothstep(0.14, 0.63, lmCoord.y));
         #ifdef TERRAIN_SOLID
         // Shadow strength is uniform. Fold its constant contribution into
         // ambient light, leaving one multiply-add per pixel on solid blocks.
