@@ -126,11 +126,10 @@ vec3 computeStars(vec3 worldDir, SkyTime st, float timeSec) {
     float h = hash12(cell);
     vec2 jitter = vec2(hash12(cell + 13.7), hash12(cell + 47.3)) - 0.5;
     #endif
-    if (h < 0.968) return vec3(0.0);
     vec2 delta = f - jitter * 0.55;
     float d2 = dot(delta, delta);
     // Outside the star its contribution is zero. Skip tint and twinkle.
-    if (d2 >= 0.16 * 0.16) return vec3(0.0);
+    if (h < 0.968 || d2 >= 0.16 * 0.16) return vec3(0.0);
     float d = sqrt(d2);
     float star = 1.0 - smoothstep(0.02, 0.16, d);
     float twinkle = 0.72 + 0.28 * sin(timeSec * (1.8 + fract(h * 73.1) * 3.0) + h * 62.8);
@@ -238,9 +237,27 @@ vec3 daylightDiscAndHalo(float sc, float horizonFactor) {
     float s8 = s4 * s4;
     float glow = vHaloScale.x * s4 * sc + vHaloScale.y * sqr(sqr(s8)) * s8 * s2
                + vHaloScale.z * s2 * sqrt(sc) * horizonFactor;
+    // Below the inner edge of smoothstep the solar disc contributes zero.
+    if (sc <= 0.9985) return vHaloTint * glow;
     return vHaloTint * glow + vSunDisc * smoothstep(0.9985, 0.99935, sc);
 }
 #endif
+
+vec3 moonHaloLight(float moonCos, float visibility) {
+    float m = saturate(moonCos);
+    float m4 = sqr(sqr(m));
+    float m16 = sqr(sqr(m4));
+    float halo = (m16 * m16 * m4) * 0.055;
+    return vec3(0.24, 0.38, 0.72) * halo * visibility;
+}
+
+vec3 moonDiscLight(vec3 ray, float moonCos, float visibility, float horizonFade) {
+    if (moonCos <= 0.9989) return vec3(0.0);
+    float disc = smoothstep(0.9989, 0.99945, moonCos);
+    if (disc <= 0.001) return vec3(0.0);
+    float maria = 0.80 + 0.20 * noise2D(ray.xy * 85.0 + ray.zz * 35.0);
+    return vec3(1.9, 2.1, 2.5) * maria * disc * visibility * horizonFade;
+}
 
 // Complete Overworld Sky (accepts vertex-hoisted zenith, horizon & cloud colors!)
 vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, vec3 cloudLit, vec3 cloudDark, vec3 camPos, float timeSec, bool includeCelestial, bool includeClouds) {
@@ -290,18 +307,9 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
         sky += solarGlow(saturate(sunCos), horizonFactor, st.sunsetAmt) * sunVis;
     }
 
-    // Subtle realistic moon halo (zero pow() SFU ops!)
     float moonCos = dot(worldDir, st.moonDir);
     float moonVis = horizonVis * (1.0 - smoothstep(-0.08, 0.06, st.sunHeight)) * (1.0 - st.rainAmt * 0.80);
-    if (moonVis > 0.001) {
-        float mc  = saturate(moonCos);
-        float mc2 = mc * mc;
-        float mc4 = mc2 * mc2;
-        float mc8 = mc4 * mc4;
-        float mc16 = mc8 * mc8;
-        float moonHalo = (mc16 * mc16 * mc4) * 0.055;
-        sky += vec3(0.24, 0.38, 0.72) * moonHalo * moonVis;
-    }
+    if (moonVis > 0.001 && moonCos > 0.0) sky += moonHaloLight(moonCos, moonVis);
 
     if (includeCelestial) {
         sky += computeStars(worldDir, st, timeSec);
@@ -313,13 +321,8 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
             sky += sunDiscCol * sunDisc * sunVis * smoothstep(-0.04, 0.02, worldDir.y);
         }
 
-        // Moon Disc with subtle procedural maria
         if (moonVis > 0.01 && worldDir.y > -0.04) {
-            float moonDisc = smoothstep(0.9989, 0.99945, moonCos);
-            if (moonDisc > 0.001) {
-                float maria = 0.80 + 0.20 * noise2D(worldDir.xy * 85.0 + worldDir.zz * 35.0);
-                sky += vec3(1.9, 2.1, 2.5) * maria * moonDisc * moonVis * smoothstep(-0.04, 0.02, worldDir.y);
-            }
+            sky += moonDiscLight(worldDir, moonCos, moonVis, smoothstep(-0.04, 0.02, worldDir.y));
         }
     }
 

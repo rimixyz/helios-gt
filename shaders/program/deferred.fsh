@@ -81,7 +81,39 @@ void main() {
             outColor = vec4(low, 1.0);
             return;
         }
-        if (vSkyParams.x >= 0.06 && worldDir.y > 0.0) {
+        // Between the lower cutoff and the horizon we only need the
+        // gradient, the attenuated solar halo and the underground fade.
+        if (vSkyParams.x >= 0.06 && worldDir.y < 0.0) {
+            float y = worldDir.y;
+            vec3 color = mix(vHorizonCol, vHorizonCol * 0.38, saturate(-y * 3.5));
+            float sc = saturate(dot(worldDir, vSunDir));
+            if (sc > 0.0) color += daylightDiscAndHalo(sc, 1.0) * smoothstep(-0.12, -0.02, y);
+            if (vUnderground > 0.0) {
+                vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
+                color = mix(color, cave, vUnderground * smoothstep(0.0, 0.20, -y));
+            }
+            outColor = vec4(color, 1.0);
+            return;
+        }
+        // Above the horizon on a fully dark night, both star visibility
+        // and the moon's horizon fade are one. Twilight takes the full path.
+        if (vSkyParams.x <= -0.18 && worldDir.y >= 0.02) {
+            float h = pow3(1.0 - saturate(worldDir.y));
+            vec3 color = mix(vZenithCol, vHorizonCol, h);
+            float moonVis = 1.0 - vSkyParams.w * 0.80;
+            float moonCos = dot(worldDir, vMoonDir);
+            if (moonCos > 0.0) color += moonHaloLight(moonCos, moonVis);
+            SkyTime moon = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 1.0, vSkyParams.z, vSkyParams.w);
+            color += computeStars(worldDir, moon, frameTimeCounter);
+            color += moonDiscLight(worldDir, moonCos, moonVis, 1.0);
+            #if CLOUD_STYLE == 1
+            vec4 clouds = computeClouds2D(worldDir, moon, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
+            color = mix(color, clouds.rgb, clouds.a);
+            #endif
+            outColor = vec4(color, 1.0);
+            return;
+        }
+        if (vSkyParams.x >= 0.06) {
             float h = pow3(1.0 - worldDir.y);
             float sc = saturate(dot(worldDir, vSunDir));
             vec3 color = mix(vZenithCol, vHorizonCol, h);

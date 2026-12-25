@@ -81,10 +81,10 @@ void main() {
     if (tex.a < alphaTestRef) discard;
     #endif
 
-    vec3 albedoLinear = toLinear(tex.rgb * tintColor);
     #ifdef HELIOS_VERTEX_LIGHT
     vec3 wNorm = worldNormal;
     #else
+    vec3 albedoLinear = toLinear(tex.rgb * tintColor);
     vec3 wNorm = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
     #endif
 
@@ -124,9 +124,9 @@ void main() {
             #else
             const float minimumFlux = 0.0001;
             #endif
+            vis = distantSunVisibility(lmCoord.y);
             if (distSq < shadowFadeEnd * shadowFadeEnd && vSunFlux.g > minimumFlux)
                 vis = filterShadowMap(shadowtex0, vShadowNdc, shadowFadeSquared(distSq), gl_FragCoord.xy, lmCoord.y, false);
-            else vis = distantSunVisibility(lmCoord.y);
             #endif
         #else
             float vis = smoothstep(0.60, 0.94, lmCoord.y);
@@ -136,6 +136,8 @@ void main() {
         #else
         vec3 irradiance = vAmbient + vSunFlux * mix(1.0, vis, SHADOW_STRENGTH);
         #endif
+        // Let the atlas read and the independent shadow lookup overlap.
+        vec3 albedoLinear = toLinear(tex.rgb * tintColor);
         vec3 surface = albedoLinear;
         if (vDay < 0.98) {
             float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);

@@ -1,4 +1,4 @@
-# Helios GT 1.5
+# Helios GT 1.6
 
 A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
@@ -6,7 +6,7 @@ A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 71
 
 ## Getting started
 
-1. With Iris installed, place **`Helios GT v1.5.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+1. With Iris installed, place **`Helios GT v1.6.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
 2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
 3. Open the shader pack settings to choose a profile. **Medium** is the default and keeps the effects of the former **GT 710 Smooth** profile.
 
@@ -35,6 +35,15 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+## Changes in 1.6
+
+Medium keeps native resolution, player shadows and the same color, lighting and water settings as 1.5. All five profiles retain their effects.
+
+- The sky skips solar disc calculations outside the disc. Once sunlight drops to zero at night, the shader evaluates the stars, moon and clouds directly.
+- Terrain texture and shadow reads can overlap. Water starts the depth read before computing waves and shadows.
+
+On a GT 710, all 48 Medium test frames matched 1.5 pixel for pixel in the RGBA8 output. The comparison used synthetic scenes including twilight, rain and underwater views.
 
 ## Changes in 1.5
 
@@ -85,7 +94,7 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 
 ### In-game observations from v1.0
 
-Historical results on a GeForce GT 710 with 1 GB DDR3, near 720p and an eight-chunk render distance. These figures came from the `GT710_OTIMIZADO` profile in Minecraft Java 26.4.1 singleplayer with Fabric, Sodium 0.9.4 and Iris 1.12.5. Equivalent in-game measurements for 1.5 are still pending.
+Historical results on a GeForce GT 710 with 1 GB DDR3, near 720p and an eight-chunk render distance. These figures came from the `GT710_OTIMIZADO` profile in Minecraft Java 26.4.1 singleplayer with Fabric, Sodium 0.9.4 and Iris 1.12.5. Equivalent in-game measurements for 1.6 are still pending.
 
 | Scene | Recorded FPS in v1.0 |
 | --- | ---: |

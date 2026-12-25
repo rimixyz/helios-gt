@@ -85,17 +85,10 @@ void main() {
 
     // --- Realistic Water (matId == 10001) ---
     if (matId == 10001) {
-        vec2 screenUV = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
-        float floorDepth = texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).r;
-        bool hitsSky = (floorDepth >= 0.99995);
-
-        // Both points lie on this pixel's camera ray. Reconstruct the floor
-        // with one Z ratio and reuse it for the caustic projection.
-        float floorZ = screenDepthToViewZ(floorDepth, gbufferProjectionInverse);
-        float floorRatio = abs(floorZ) / max(abs(viewPos.z), 0.05);
-        float waterDepth = isEyeInWater == 1 ? 0.0 :
-            (hitsSky ? 3.2 : max((floorRatio - 1.0) * length(viewPos), 0.0));
-
+        #ifdef DIM_OVERWORLD
+            // Start the depth read before computing independent waves and shadows.
+            float floorDepth = texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).r;
+        #endif
         vec3 worldPos   = playerPos + cameraPosition;
         vec3 waterNormW = computeWaterNormalWorld(wNorm, worldPos, distSq, frameTimeCounter);
         vec3 waterNormV = safeNormalize(mat3(gbufferModelView) * waterNormW, vec3(0.0, 1.0, 0.0));
@@ -129,6 +122,16 @@ void main() {
                 shadowVis = smoothstep(0.55, 0.94, lmCoord.y);
             #endif
             float effShadow = mix(1.0, shadowVis, SHADOW_STRENGTH) * smoothstep(0.14, 0.63, lmCoord.y);
+
+            vec2 screenUV = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
+            bool hitsSky = (floorDepth >= 0.99995);
+
+            // Both points lie on this pixel's camera ray. Reconstruct the floor
+            // with one Z ratio and reuse it for the caustic projection.
+            float floorZ = screenDepthToViewZ(floorDepth, gbufferProjectionInverse);
+            float floorRatio = abs(floorZ) / max(abs(viewPos.z), 0.05);
+            float waterDepth = isEyeInWater == 1 ? 0.0 :
+                (hitsSky ? 3.2 : max((floorRatio - 1.0) * length(viewPos), 0.0));
 
             vec3 biomeLinear = toLinear(vertColor.rgb);
             vec3 shallowCol  = mix(vec3(0.045, 0.27, 0.36), biomeLinear * vec3(0.24, 0.50, 0.56), 0.35);
