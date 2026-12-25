@@ -9,7 +9,7 @@
 // --- Shadows ---
 #define ENABLE_SHADOWS
 const int   shadowMapResolution = 512;  // [512 1024 2048]
-const float shadowDistance      = 24.0; // [24.0 32.0 40.0 48.0 64.0 80.0 96.0 128.0]
+const float shadowDistance      = 32.0; // [24.0 28.0 32.0 40.0 48.0 64.0 80.0 96.0 128.0]
 #define SHADOW_QUALITY 0 // [0 1 2]
 #define SHADOW_STRENGTH 0.90 // [0.40 0.50 0.60 0.70 0.75 0.80 0.85 0.88 0.90 0.95 1.00]
 // #define PIXELATED_SHADOWS
@@ -74,11 +74,25 @@ const float eyeBrightnessHalflife    = 6.0;
 #ifdef FAST_TERRAIN
     #if defined(DIM_OVERWORLD) && !defined(WET_GROUND_RAIN) && !defined(FOLIAGE_SSS)
         #define HELIOS_VERTEX_LIGHT
+        #ifndef TERRAIN_SOLID
+            #define HELIOS_VERTEX_FOG
+        #endif
     #endif
 #endif
 
 #if defined(DIM_OVERWORLD) && defined(FAST_SKY) && !defined(WATER_SSR) && !defined(WATER_REFRACTION) && !defined(WATER_CAUSTICS)
     #define HELIOS_FAST_WATER
+#endif
+
+// Keep the last receivers inside the caster culling radius. One common
+// fade for terrain, entities and water prevents seams at their boundaries.
+#ifdef HELIOS_VERTEX_LIGHT
+    const float shadowIntervalSize = 1.0;
+    const float shadowFadeStart = 0.4375 * shadowDistance;
+    const float shadowFadeEnd   = 0.8750 * shadowDistance;
+#else
+    const float shadowFadeStart = 0.72 * shadowDistance;
+    const float shadowFadeEnd   = 0.89 * shadowDistance;
 #endif
 
 #endif // HELIOS_SETTINGS_GLSL

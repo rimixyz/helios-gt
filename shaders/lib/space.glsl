@@ -5,7 +5,13 @@
 #ifndef HELIOS_SPACE_GLSL
 #define HELIOS_SPACE_GLSL
 
-const float SHADOW_DISTORT_FACTOR = 0.82;
+// Preserve the near texel density of the 24-block projection when
+// extending the fast profile. Both caster and receiver use this warp.
+#ifdef HELIOS_VERTEX_LIGHT
+    const float shadowFocus = max(0.75, 24.0 / shadowDistance);
+#else
+    const float shadowFocus = 1.0;
+#endif
 
 vec3 screenToView(vec3 screenPos, mat4 projInv) {
     vec4 ndc = vec4(screenPos * 2.0 - 1.0, 1.0);
@@ -32,10 +38,13 @@ vec3 viewDirToWorld(vec3 viewDir, mat4 modelViewInv) {
     return normalize(mat3(modelViewInv) * viewDir);
 }
 
-// Non-linear radial distortion: gives 512px shadow map ~1500px effective detail near player
 float getShadowDistortFactor(vec2 shadowNdcXY) {
-    float dist = length(shadowNdcXY);
-    return mix(1.0, dist, SHADOW_DISTORT_FACTOR);
+    float r = length(shadowNdcXY);
+    // Extend the outer part only. The two lines meet at eight blocks
+    // in the default 32-block projection and the rim still maps to 1.
+    float inner = 0.18 * shadowFocus + 0.82 * r;
+    float outer = 1.0 + (1.06 - 0.24 * shadowFocus) * (r - 1.0);
+    return max(inner, outer);
 }
 
 vec3 distortShadowClip(vec3 shadowClip) {

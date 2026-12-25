@@ -7,6 +7,18 @@
 #define HELIOS_LIGHTING_GLSL
 
 #if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS) && defined(HELIOS_USE_SHADOW_SAMPLER)
+#include "/lib/space.glsl"
+// Skylight travels with the chunk. Even before the shadow map reaches
+// a roof or canopy, keep its indirect shade. Open sky stays fully lit.
+float distantSunVisibility(float skyLight) {
+    #ifdef HELIOS_VERTEX_LIGHT
+    float openSky = saturate((skyLight - 0.60) * 2.50);
+    return openSky * openSky;
+    #else
+    return smoothstep(0.60, 0.94, skyLight);
+    #endif
+}
+
 // The shadow transform is affine through projection. Only the radial
 // distortion and depth comparison need to run at screen resolution.
 vec3 projectCaster(vec3 playerPos, float distFromPlayer, vec3 worldNormal,
@@ -22,7 +34,7 @@ vec3 projectCaster(vec3 playerPos, float distFromPlayer, vec3 worldNormal,
     float clampedNdotL = max(NdotL, 0.0);
     // Smaller texels close to the player need less offset at the feet.
     float slopeBias = mix(0.145, 0.028, clampedNdotL) * mix(0.62, 1.0, smoothstep(1.0, 8.0, distFromPlayer));
-    float resScale  = (shadowDistance / 48.0) * (1024.0 / float(shadowMapResolution));
+    float resScale  = (shadowDistance * shadowFocus / 48.0) * (1024.0 / float(shadowMapResolution));
     vec3 biasDir    = (allowBackface && NdotL < 0.0) ? lightDirWorld : worldNormal;
     vec3 biasedPos  = samplePlayerPos + biasDir * (slopeBias * resScale * (0.45 + distFromPlayer * 0.012));
 
@@ -32,32 +44,40 @@ vec3 projectCaster(vec3 playerPos, float distFromPlayer, vec3 worldNormal,
 }
 
 #ifndef HELIOS_SHADOW_VERTEX
-float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float distFromPlayer,
+// Squared distance keeps more contrast in the middle of the transition.
+// Cutout fragments already know d² and need no square root for this test.
+float shadowFadeSquared(float d2) {
+    return smoothstep(shadowFadeStart * shadowFadeStart, shadowFadeEnd * shadowFadeEnd, d2);
+}
+
+float shadowFade(float d) {
+    #ifdef HELIOS_VERTEX_LIGHT
+    return shadowFadeSquared(d * d);
+    #else
+    return smoothstep(shadowFadeStart, shadowFadeEnd, d);
+    #endif
+}
+
+float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float fade,
                       vec2 fragCoordXY, float skyLight, bool singleTap) {
-    float resScale = (shadowDistance / 48.0) * (1024.0 / float(shadowMapResolution));
-    float shadowEdgeFade = 1.0 - smoothstep(shadowDistance * 0.72, shadowDistance * 0.89, distFromPlayer);
-    float distort = getShadowDistortFactor(shadowNdc.xy);
-    shadowNdc.xy /= distort;
-    shadowNdc.z  *= 0.5;
-
-    vec3 shadowCoord = shadowNdc * 0.5 + 0.5;
-    if (shadowCoord.x <= 0.002 || shadowCoord.x >= 0.998 ||
-        shadowCoord.y <= 0.002 || shadowCoord.y >= 0.998 ||
-        shadowCoord.z <= 0.0001 || shadowCoord.z >= 0.9999) {
-        return smoothstep(0.60, 0.94, skyLight);
-    }
-
-    // Scale the depth offset to match the local texel footprint.
-    shadowCoord.z -= 0.00028 * distort * distort * resScale;
-
+    const float resScale = (shadowDistance / (48.0 * shadowFocus)) * (1024.0 / float(shadowMapResolution));
+    float warp = getShadowDistortFactor(shadowNdc.xy);
+    vec2 centered = shadowNdc.xy * (0.5 / warp);
+    float depth = shadowNdc.z * 0.25 + 0.5 - (0.00028 * resScale) * warp * warp;
+    vec3 shadowCoord = vec3(centered + 0.5, depth);
+    bool outside = max(abs(centered.x), abs(centered.y)) >= 0.498 || abs(shadowNdc.z) >= 1.9996;
+    float fallback = distantSunVisibility(skyLight);
+    #if SHADOW_QUALITY == 0
+        // Let the hardware filter four depth comparisons in one lookup.
+        float vis = texture(shadowSampler, shadowCoord);
+        return mix(vis, fallback, outside ? 1.0 : fade);
+    #else
+    if (outside) return fallback;
     float vis = 0.0;
     if (singleTap) {
         vis = texture(shadowSampler, shadowCoord);
     } else {
-        #if SHADOW_QUALITY == 0
-            // Hardware 2x2 PCF with a single bilinear lookup.
-            vis = texture(shadowSampler, shadowCoord);
-        #elif SHADOW_QUALITY == 1
+        #if SHADOW_QUALITY == 1
             // 2-tap rotated diagonal PCF with IGN (soft & half the cost of 4-tap)
             float angle = ign(fragCoordXY) * TAU;
             vec2 o1 = vec2(cos(angle), sin(angle)) * (1.0 / float(shadowMapResolution));
@@ -80,23 +100,27 @@ float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float distF
         #endif
     }
 
-    float farFallback = smoothstep(0.60, 0.94, skyLight);
-    return mix(farFallback, vis, shadowEdgeFade);
+    return mix(vis, fallback, fade);
+    #endif
 }
 
 float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distFromPlayer, vec3 worldNormal, vec3 lightDirWorld, vec2 fragCoordXY, float skyLight, bool allowBackface, bool singleTap) {
     if (skyLight <= 0.14) return 0.0;
     float NdotL = dot(worldNormal, lightDirWorld);
     if (!allowBackface && NdotL <= 0.015) return 0.0;
-    if (distFromPlayer >= shadowDistance * 0.89) return smoothstep(0.60, 0.94, skyLight);
+    if (distFromPlayer >= shadowFadeEnd) return distantSunVisibility(skyLight);
 
     vec3 ndc = projectCaster(playerPos, distFromPlayer, worldNormal, lightDirWorld, NdotL, allowBackface);
-    return filterShadowMap(shadowSampler, ndc, distFromPlayer, fragCoordXY, skyLight, singleTap);
+    return filterShadowMap(shadowSampler, ndc, shadowFade(distFromPlayer), fragCoordXY, skyLight, singleTap);
 }
 #endif
 #endif
 
-// Warm torch/lantern blocklight + dynamic handheld light (zero pow(), skips sin() when unlit!)
+#if defined(IS_IRIS) && defined(TORCH_FLICKER)
+// Shared across all lit surfaces and updated by the Iris expression engine.
+uniform float heliosFireWave;
+#endif
+// Warm torch/lantern blocklight and dynamic handheld light.
 vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, int held1, int held2, float timeSec) {
     float bl = saturate(blockLight);
     float bl2 = bl * bl;
@@ -120,7 +144,11 @@ vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, 
 
     if (bCurve <= 0.0001) return vec3(0.0);
     #ifdef TORCH_FLICKER
-    bCurve *= 0.985 + 0.015 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
+        #ifdef IS_IRIS
+        bCurve *= 0.985 + 0.015 * heliosFireWave;
+        #else
+        bCurve *= 0.985 + 0.015 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
+        #endif
     #endif
 
     // Warm edges, pale center. The green channel stays close to neutral

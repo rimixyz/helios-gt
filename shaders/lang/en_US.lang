@@ -17,6 +17,7 @@ option.ENABLE_SHADOWS.comment=Enables real-time sun and moon shadows. Disable in
 option.shadowMapResolution=Shadow Resolution
 option.shadowMapResolution.comment=512 with non-linear distortion delivers crisp near-player shadows at minimal cost.
 option.shadowDistance=Shadow Distance
+option.shadowDistance.comment=The Smooth profile uses 32 blocks and fades shadows from 14 to 28. Lower the distance to reduce the cost in dense forests.
 option.SHADOW_QUALITY=Shadow Filtering
 value.SHADOW_QUALITY.0=Hardware PCF (1 tap - Max FPS)
 value.SHADOW_QUALITY.1=Soft (2 taps IGN)

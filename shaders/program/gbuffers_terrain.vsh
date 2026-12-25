@@ -15,6 +15,13 @@ out vec3 vShadowNdc;
 #endif
 #include "/lib/lighting.glsl"
 uniform float nightVision;
+#ifdef HELIOS_VERTEX_FOG
+uniform float far;
+uniform float blindness;
+uniform float darknessFactor;
+uniform int isEyeInWater;
+uniform ivec2 eyeBrightnessSmooth;
+#endif
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 #endif
@@ -47,8 +54,13 @@ flat out int matId;
 out vec3 vAmbient;
 out vec3 vSunFlux;
 flat out vec3 vLightDir;
+flat out float vDay;
+#ifdef HELIOS_VERTEX_FOG
+out vec4 vFog;
+#else
 flat out vec3 vHorizonCol;
-flat out vec3 vTime;
+flat out vec2 vSunTime;
+#endif
 #elif defined(DIM_OVERWORLD)
 flat out vec3 vSunDir;
 flat out vec3 vLightDir;
@@ -112,8 +124,19 @@ void main() {
         SkyTime st  = computeSkyTime(sunPosition, moonPosition, shadowLightPosition, gbufferModelViewInverse, rainStrength);
         #ifdef HELIOS_VERTEX_LIGHT
         vLightDir = st.lightDir;
+        vDay = st.dayAmt;
+        #ifdef HELIOS_VERTEX_FOG
+        vec3 vHorizonCol = getHorizonColor(st);
+        float len2 = dot(pPos, pPos);
+        float inv = inversesqrt(max(len2, 1e-8));
+        float distanceToEye = len2 * inv;
+        vFog = overworldFogLayer(pPos, distanceToEye, pPos * inv, st, vHorizonCol, far,
+                                 isEyeInWater, float(eyeBrightnessSmooth.y) / 240.0, nightVision, blindness, darknessFactor);
+        #else
         vHorizonCol = getHorizonColor(st);
-        vTime = vec3(st.dayAmt, st.sunsetAmt, st.sunHeight);
+        vSunTime = vec2(st.sunsetAmt, st.sunHeight);
+        float distanceToEye = length(pPos);
+        #endif
         float ao = mix(0.35, 1.0, saturate(vanillaAO));
         vAmbient = surfaceAmbient(worldNormal, lmCoord.y, getZenithColor(st), vHorizonCol,
                                   st.dayAmt, st.rainAmt, nightVision) * ao;
@@ -138,7 +161,7 @@ void main() {
             if (foliage) diffuse = saturate(ndl * 0.55 + 0.45);
         #endif
         #ifdef HELIOS_SHADOW_VERTEX
-        vShadowNdc = projectCaster(pPos, min(length(pPos), shadowDistance * 0.89),
+        vShadowNdc = projectCaster(pPos, min(distanceToEye, shadowFadeEnd),
                                    worldNormal, vLightDir, ndl, foliage);
         #endif
         float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);

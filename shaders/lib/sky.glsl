@@ -212,6 +212,17 @@ vec3 solarGlow(float sc, float horizonFactor, float sunset) {
     return mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), sunset) * glow;
 }
 
+#ifdef HELIOS_SKY_FIRST
+vec3 daylightDiscAndHalo(float sc, float horizonFactor) {
+    float s2 = sc * sc;
+    float s4 = s2 * s2;
+    float s8 = s4 * s4;
+    float glow = vHaloScale.x * s4 * sc + vHaloScale.y * sqr(sqr(s8)) * s8 * s2
+               + vHaloScale.z * s2 * sqrt(sc) * horizonFactor;
+    return vHaloTint * glow + vSunDisc * smoothstep(0.9985, 0.99935, sc);
+}
+#endif
+
 // Complete Overworld Sky (accepts vertex-hoisted zenith, horizon & cloud colors!)
 vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, vec3 cloudLit, vec3 cloudDark, vec3 camPos, float timeSec, bool includeCelestial, bool includeClouds) {
     float up = saturate(worldDir.y);
@@ -235,12 +246,7 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
     if (st.sunHeight >= 0.06) {
         float sc = saturate(dot(worldDir, st.sunDir));
         #ifdef HELIOS_SKY_FIRST
-        float s2 = sc * sc;
-        float s4 = s2 * s2;
-        float s8 = s4 * s4;
-        float glow = vHaloScale.x * s4 * sc + vHaloScale.y * sqr(sqr(s8)) * s8 * s2
-                   + vHaloScale.z * s2 * sqrt(sc) * horizonFactor;
-        sky += (vHaloTint * glow + vSunDisc * smoothstep(0.9985, 0.99935, sc)) * horizonVis;
+        sky += daylightDiscAndHalo(sc, horizonFactor) * horizonVis;
         #else
         float sun = horizonVis * (1.0 - st.rainAmt * 0.82);
         sky += solarGlow(sc, horizonFactor, st.sunsetAmt) * sun;
@@ -309,8 +315,7 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
 }
 
 // Atmospheric aerial perspective + chunk border fog (accepts precomputed dist -> zero extra sqrt!)
-vec3 applyOverworldFog(
-    vec3 color,
+vec4 overworldFogLayer(
     vec3 playerPos,
     float dist,
     vec3 worldDir,
@@ -327,7 +332,7 @@ vec3 applyOverworldFog(
 
     // Fast early-out for nearby outdoor/cave terrain (< 16m): skips exp/fog completely!
     if (eyeInWater == 0 && darkEffect < 0.001 && dist <= 16.0 && dist < farPlane * 0.70) {
-        return color;
+        return vec4(0.0, 0.0, 0.0, 1.0);
     }
 
     if (eyeInWater == 1) {
@@ -335,19 +340,19 @@ vec3 applyOverworldFog(
         vec3 caveUw = vec3(0.005, 0.012, 0.020) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.18, 0.32, 0.42) * nightVis;
         vec3 uwCol = mix(caveUw, getUnderwaterFogColor(st, nightVis), eyeSky);
         float uwFog = 1.0 - exp(-dist * 0.062);
-        vec3 res = mix(color, uwCol, saturate(uwFog));
+        vec4 res = vec4(uwCol * uwFog, 1.0 - uwFog);
         if (darkEffect > 0.001) {
-            res = mix(res, vec3(0.004, 0.004, 0.008), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
+            res = mix(res, vec4(0.004, 0.004, 0.008, 0.0), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
         }
         return res;
     }
     if (eyeInWater == 2) {
         float lavaFog = 1.0 - exp(-dist * 0.85);
-        return mix(color, vec3(1.1, 0.26, 0.04), saturate(lavaFog));
+        return vec4(vec3(1.1, 0.26, 0.04) * lavaFog, 1.0 - lavaFog);
     }
     if (eyeInWater == 3) {
         float snowFog = 1.0 - exp(-dist * 0.65);
-        return mix(color, vec3(0.65, 0.72, 0.82), saturate(snowFog));
+        return vec4(vec3(0.65, 0.72, 0.82) * snowFog, 1.0 - snowFog);
     }
 
     // In deep caves (eyeSky == 0), skip ALL outdoor solar Mie fog math!
@@ -386,15 +391,34 @@ vec3 applyOverworldFog(
     fogAmt = max(fogAmt, border);
     #endif
 
-    vec3 result = mix(color, fogCol, saturate(fogAmt));
+    vec4 result = vec4(fogCol * fogAmt, 1.0 - fogAmt);
 
     // Apply Blindness / Warden Darkness AFTER atmospheric fog so it can never be overwritten!
     if (darkEffect > 0.001) {
         float dFog = smoothstep(2.0, 12.0, dist) * darkEffect;
-        result = mix(result, vec3(0.004, 0.004, 0.008), saturate(dFog));
+        result = mix(result, vec4(0.004, 0.004, 0.008, 0.0), saturate(dFog));
     }
 
     return result;
+}
+
+vec3 applyOverworldFog(
+    vec3 color,
+    vec3 playerPos,
+    float dist,
+    vec3 worldDir,
+    SkyTime st,
+    vec3 horizonCol,
+    float farPlane,
+    int eyeInWater,
+    float eyeSkySmooth,
+    float nightVis,
+    float blindnessAmt,
+    float darknessAmt
+) {
+    vec4 layer = overworldFogLayer(playerPos, dist, worldDir, st, horizonCol, farPlane,
+                                  eyeInWater, eyeSkySmooth, nightVis, blindnessAmt, darknessAmt);
+    return color * layer.a + layer.rgb;
 }
 
 // --- Nether Sky & Fog ---

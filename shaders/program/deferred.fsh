@@ -66,6 +66,21 @@ void main() {
     vec3 worldDir = normalize(vWorldRay);
 
     #ifdef HELIOS_SKY_FIRST
+    #ifdef FAST_SKY
+    // Upper daylight rays need no horizon fade, moon or cave lighting.
+    if (vSkyParams.x >= 0.06 && isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001 && worldDir.y > 0.0) {
+        float h = pow3(1.0 - worldDir.y);
+        float sc = saturate(dot(worldDir, vSunDir));
+        vec3 color = mix(vZenithCol, vHorizonCol, h) + daylightDiscAndHalo(sc, h);
+        #if CLOUD_STYLE == 1
+        SkyTime day = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 0.0, vSkyParams.z, vSkyParams.w);
+        vec4 clouds = computeClouds2D(worldDir, day, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
+        color = mix(color, clouds.rgb, clouds.a);
+        #endif
+        outColor = vec4(color, 1.0);
+        return;
+    }
+    #endif
     // Below the horizon the sun, moon, stars and clouds are all invisible.
     if (worldDir.y <= -0.12 && isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
         vec3 low = vHorizonCol * (1.0 - 0.62 * saturate(-worldDir.y * 3.5));

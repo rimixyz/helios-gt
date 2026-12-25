@@ -54,9 +54,14 @@ in vec3 vShadowNdc;
 in vec3 vAmbient;
 in vec3 vSunFlux;
 flat in vec3 vLightDir;
+flat in float vDay;
+#ifdef HELIOS_VERTEX_FOG
+in vec4 vFog;
+#else
 flat in vec3 vHorizonCol;
-flat in vec3 vTime;
+flat in vec2 vSunTime;
 uniform float rainStrength;
+#endif
 #elif defined(DIM_OVERWORLD)
 flat in vec3 vSunDir;
 flat in vec3 vLightDir;
@@ -104,8 +109,8 @@ void main() {
     vec3  worldDir = playerPos * invDist;
 
     #ifdef HELIOS_VERTEX_LIGHT
-        float vis = smoothstep(0.60, 0.94, lmCoord.y);
         #ifdef ENABLE_SHADOWS
+            float vis;
             #ifdef PIXELATED_SHADOWS
             bool foliage = (matId >= 10002 && matId <= 10007 && matId != 10005);
             vis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, vLightDir,
@@ -113,14 +118,17 @@ void main() {
             #else
             // Sun flux is already zero on unlit faces. At the far edge,
             // filterShadowMap fades to the same lightmap estimate.
-            if (dist < shadowDistance * 0.89 && vSunFlux.g > 0.0001)
-                vis = filterShadowMap(shadowtex0, vShadowNdc, dist, gl_FragCoord.xy, lmCoord.y, false);
+            if (distSq < shadowFadeEnd * shadowFadeEnd && vSunFlux.g > 0.0001)
+                vis = filterShadowMap(shadowtex0, vShadowNdc, shadowFadeSquared(distSq), gl_FragCoord.xy, lmCoord.y, false);
+            else vis = distantSunVisibility(lmCoord.y);
             #endif
+        #else
+            float vis = smoothstep(0.60, 0.94, lmCoord.y);
         #endif
         vec3 irradiance = vAmbient + vSunFlux * mix(1.0, vis, SHADOW_STRENGTH);
         vec3 surface = albedoLinear;
-        if (vTime.x < 0.98) {
-            float blue = (1.0 - vTime.x) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
+        if (vDay < 0.98) {
+            float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
             surface = mix(surface, luma(surface) * vec3(0.88, 0.96, 1.12), blue * 0.32);
         }
         vec3 lit = surface * irradiance;
@@ -129,23 +137,27 @@ void main() {
             float ao = mix(0.35, 1.0, saturate(vanillaAO));
             vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
                 heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
-            lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vTime.x);
+            lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vDay);
         }
         #endif
         lit = applyEmission(lit, albedoLinear, matId);
+        #ifdef HELIOS_VERTEX_FOG
+        lit = lit * vFog.a + vFog.rgb;
+        #else
         if (dist > min(16.0, far * 0.70) || isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001) {
             float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
             SkyTime st;
-            st.dayAmt = vTime.x;
-            st.nightAmt = 1.0 - vTime.x;
-            st.sunsetAmt = vTime.y;
+            st.dayAmt = vDay;
+            st.nightAmt = 1.0 - vDay;
+            st.sunsetAmt = vSunTime.x;
             st.rainAmt = rainStrength;
             st.lightDir = vLightDir;
-            st.sunDir = vLightDir * (vTime.z >= 0.0 ? 1.0 : -1.0);
+            st.sunDir = vLightDir * (vSunTime.y >= 0.0 ? 1.0 : -1.0);
             st.moonDir = -st.sunDir;
-            st.sunHeight = vTime.z;
+            st.sunHeight = vSunTime.y;
             lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
         }
+        #endif
         fragColor = vec4(max(lit, vec3(0.0)), 1.0);
     #elif defined(DIM_OVERWORLD)
         SkyTime st;

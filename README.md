@@ -20,12 +20,18 @@ The name **Helios GT** carries a triple meaning:
 
 The shader pack uses GLSL 3.30 with Iris and Sodium.
 
+### Changes in v1.4
+
+- **GT 710 Smooth** keeps full projected shadows through 14 blocks. Between 14 and 28 blocks, they gradually blend into shading from Minecraft's skylight. Roofs and foliage can still cast shade at a distance. The exact outline of a long shadow fades out.
+- The 32-block projection keeps the 512 × 512 map, close-up detail, native-resolution filtering and the player's shadow. If dense forests slow down, try **28** under **Shadows → Shadow Distance**.
+- The shader interpolates fog across leaves and grass, keeps per-pixel fog on solid ground and skips unused night calculations in the daytime sky. Iris computes the torch flicker once per frame. The color settings and water effects stay the same.
+
 ### Changes in v1.3
 
 - **Natural GT** is the default tone curve. It keeps bright surfaces from washing out and lifts detail in dark clothing. The camera menu still includes both AgX variants and ACES.
 - Torchlight has a pale core and warm falloff. Daylight reduces its contribution outdoors. A brightness mask keeps dark torch handles and lantern frames from glowing.
 - **GT 710 Smooth** projects the shadow coordinates at terrain vertices and filters the shadow map at native resolution. Block lights use vertex lighting while both hands are unlit. A held light still uses per-pixel distance and facing.
-- Water reflects the main cloud shapes at grazing angles. Fine cloud detail stays in the sky. The default still uses a 512 × 512 shadow map with a 24 m range and includes the local player. Enable other entity shadows separately to include nearby players and mobs.
+- Water reflects the main cloud shapes at grazing angles. Fine cloud detail stays in the sky. In v1.3 the default used a 512 × 512 shadow map with a 24 m range and included the local player. Enable other entity shadows separately to include nearby players and mobs.
 
 ### Changes in v1.2
 
@@ -62,7 +68,7 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 | Profile | Best For | Highlights |
 |---|---|---|
 | **Ultra Light** (`ULTRA_LEVE`) | Intel HD / UHD, older laptops | Shadows & godrays off, Natural GT + bloom + SSR water + sky & clouds |
-| **GT 710 Smooth** (`GT710_FLUIDO`, *Default*) | Low frame times | 24 m shadows, vertex lighting, waves and reflected sky. Bloom, sun shafts, SSR and caustics off |
+| **GT 710 Smooth** (`GT710_FLUIDO`, *Default*) | Low frame times | 32 m projection, gradual shadow transition, vertex lighting, waves and reflected sky. Bloom, sun shafts, SSR and caustics off |
 | **GT 710 Optimized** (`GT710_OTIMIZADO`) | GT 710 / 730 / 1030, Vega/Radeon/Iris iGPUs | Crisp `512px` 32 m shadows (1-tap HW PCF), 5-sample godrays, 6-step SSR, caustics, SSS, rain wetness, Natural GT |
 | **GT 710 Turbo** (`GT710_TURBO`) | Better frame times around water | Keeps 32 m shadows, reflected sky and waves. Disables screen-space reflections of objects and caustics |
 | **Cinema** (`CINEMA`) | GTX / RTX / RX GPUs & screenshots | `1024px` 96m 4-tap rotated PCF shadows, grass & entity shadows, 10-sample godrays, 12-step SSR, water refraction, waving foliage |
@@ -71,7 +77,7 @@ Choose **GT 710 Optimized (Reflections)** to restore reflections of trees and bu
 
 ## 📊 In-game results for v1.0 (GeForce GT 710 1 GB DDR3)
 
-These are observations from v1.0. In-game performance for v1.3 has yet to be measured under the same conditions.
+These are observations from v1.0. In-game performance for v1.4 has yet to be measured under the same conditions.
 - **Reference GPU:** **NVIDIA GeForce GT 710 (1 GB DDR3, 14 GB/s)** · 4-core CPU · 720p-class resolution
 - **Setup:** Minecraft Java **26.4.1** · Fabric · **Sodium 0.9.4** · **Iris 1.12.5** · View Distance **8** · Singleplayer · Profile: **`GT710_OTIMIZADO`** (real-time shadows ON)
 
@@ -100,9 +106,9 @@ To get the absolute most out of **Helios GT** on low-end or integrated GPUs:
 - **Minecraft Java Edition:** `1.21.4` – `26.4.1+`
 - **Shader Loader:** **Iris Shaders** (recommended with **Sodium**) · OpenGL **3.30** or newer
 - **Install:**
-  1. Download **`Helios GT v1.3.zip`**.
+  1. Download **`Helios GT v1.4.zip`**.
   2. Place the `.zip` file inside your `.minecraft/shaderpacks/` folder (do **not** extract it).
-  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.3.zip`**, and click **Apply**.
+  3. Open **Options → Video Settings → Shader Packs**, select **`Helios GT v1.4.zip`**, and click **Apply**.
 
 ---
 

@@ -77,7 +77,7 @@ void main() {
         }
         #ifdef HELIOS_SHADOW_VERTEX
         vec3 n = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
-        vWaterShadow = projectCaster(playerPos, min(length(playerPos), shadowDistance * 0.89),
+        vWaterShadow = projectCaster(playerPos, min(length(playerPos), shadowFadeEnd),
                                      n, vLightDir, dot(n, vLightDir), true);
         #endif
         #endif

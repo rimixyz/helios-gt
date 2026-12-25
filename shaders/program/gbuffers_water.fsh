@@ -117,9 +117,9 @@ void main() {
             float shadowVis = 1.0;
             #ifdef ENABLE_SHADOWS
                 #if defined(HELIOS_FAST_WATER) && !defined(PIXELATED_SHADOWS)
-                shadowVis = smoothstep(0.60, 0.94, lmCoord.y);
-                if (dist < shadowDistance * 0.89 && lmCoord.y > 0.14)
-                    shadowVis = filterShadowMap(shadowtex0, vWaterShadow, dist, gl_FragCoord.xy, lmCoord.y, true);
+                shadowVis = distantSunVisibility(lmCoord.y);
+                if (dist < shadowFadeEnd && lmCoord.y > 0.14)
+                    shadowVis = filterShadowMap(shadowtex0, vWaterShadow, shadowFade(dist), gl_FragCoord.xy, lmCoord.y, true);
                 #else
                 shadowVis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, st.lightDir, gl_FragCoord.xy, lmCoord.y, true, true);
                 #endif

@@ -17,6 +17,7 @@ option.ENABLE_SHADOWS.comment=Ativa sombras dinâmicas do sol e da lua. Desligar
 option.shadowMapResolution=Resolução da Sombra
 option.shadowMapResolution.comment=512 com distorção não-linear já entrega nitidez excelente de perto com peso mínimo.
 option.shadowDistance=Distância da Sombra
+option.shadowDistance.comment=O perfil Fluido usa 32 blocos e suaviza as sombras entre 14 e 28. Reduza a distância para aliviar o custo em florestas densas.
 option.SHADOW_QUALITY=Suavização da Sombra
 value.SHADOW_QUALITY.0=Hardware PCF (1 tap - Máx FPS)
 value.SHADOW_QUALITY.1=Suave (2 taps IGN)
