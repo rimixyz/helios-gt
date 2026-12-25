@@ -23,7 +23,9 @@ vec3 safeNormalize(vec3 v, vec3 fallback) {
 }
 
 vec3 sanitizeHDR(vec3 c) {
-    return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : max(c, vec3(0.0));
+    // An ordered comparison rejects NaN and both infinities.
+    const float maxFinite = 3.402823466e38;
+    return all(lessThanEqual(abs(c), vec3(maxFinite))) ? max(c, vec3(0.0)) : vec3(0.0);
 }
 
 // Fast exact polynomial sRGB -> Linear (0 SFU pow() instructions -> ~4x faster on Kepler!)

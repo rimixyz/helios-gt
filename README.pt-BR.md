@@ -1,4 +1,4 @@
-# Helios GT 1.1.1
+# Helios GT 1.1.2
 
 Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
@@ -6,7 +6,7 @@ Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeFo
 
 ## Primeiros passos
 
-1. Com o Iris instalado, coloque **`Helios.GT.v1.1.1.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+1. Com o Iris instalado, coloque **`Helios.GT.v1.1.2.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
 2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
 3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão recomendado para a GT 710.
 
@@ -35,6 +35,12 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+## Desempenho na 1.1.2
+
+- **Baixo e Médio** iniciam a leitura das texturas de nuvens antes de calcular a luz do sol ou da lua. Durante o dia, blocos comuns pulam os cálculos de luz noturna, emissão e iluminação da mão quando esses efeitos não contribuem para a cena.
+- **Neblina e água** usam um caminho mais curto ao ar livre. A água próxima só pula o cálculo de neblina onde a névoa atmosférica e a de limite de visão têm peso zero. A visão subaquática e os efeitos de status mantêm os cálculos próprios.
+- Os cinco perfis mantêm suas configurações, incluindo a distância das sombras, os detalhes das nuvens e a iluminação de chuva e tempestade da 1.1.1.
 
 ## Novidades da 1.1.1
 

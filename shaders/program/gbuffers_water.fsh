@@ -283,7 +283,10 @@ void main() {
             #endif
 
             float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-            finalWater = applyOverworldFog(finalWater, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
+            // Even full rain starts at nine blocks. Respect the border on short views.
+            if (isEyeInWater != 0 || max(blindness, darknessFactor) >= 0.001 ||
+                dist > 9.0 || dist >= far * 0.70)
+                finalWater = applyOverworldFog(finalWater, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
             fragColor = vec4(sanitizeHDR(finalWater), outAlpha);
             return;
         #elif defined(DIM_NETHER)

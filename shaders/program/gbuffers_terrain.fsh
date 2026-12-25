@@ -144,21 +144,25 @@ void main() {
         if (tex.a >= alphaTestRef)
         #endif
         {
-            vec3 surface = albedoLinear;
-            if (vDay < 0.98) {
-                float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
-                surface = mix(surface, luma(surface) * vec3(0.88, 0.96, 1.12), blue * 0.32);
+            vec3 lit = albedoLinear * irradiance;
+            // Ordinary daylight already includes block light in vAmbient.
+            // A single branch covers tint, emissive materials and held lights.
+            if (vDay < 0.98 || matId >= 10010 || max(heldBlockLightValue, heldBlockLightValue2) > 0) {
+                if (vDay < 0.98) {
+                    float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
+                    vec3 surface = mix(albedoLinear, luma(albedoLinear) * vec3(0.88, 0.96, 1.12), blue * 0.32);
+                    lit = surface * irradiance;
+                }
+                #ifdef HANDHELD_LIGHT
+                if (max(heldBlockLightValue, heldBlockLightValue2) > 0) {
+                    float ao = mix(0.35, 1.0, saturate(vanillaAO));
+                    vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                        heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+                    lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vDay);
+                }
+                #endif
+                lit = applyEmission(lit, albedoLinear, matId);
             }
-            vec3 lit = surface * irradiance;
-            #ifdef HANDHELD_LIGHT
-            if (max(heldBlockLightValue, heldBlockLightValue2) > 0) {
-                float ao = mix(0.35, 1.0, saturate(vanillaAO));
-                vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
-                    heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
-                lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vDay);
-            }
-            #endif
-            lit = applyEmission(lit, albedoLinear, matId);
             #ifdef HELIOS_VERTEX_FOG
             lit = lit * vFog.a + vFog.rgb;
             #else

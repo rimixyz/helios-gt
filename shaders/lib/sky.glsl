@@ -169,30 +169,11 @@ vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 hori
     #ifdef FAST_SKY
     // Broad cloud banks and a finer, rotated layer. Use bilinear noise
     // for the detail and keep a smooth contour on the large silhouettes.
-    #if defined(HELIOS_SKY_FIRST) && CLOUD_STYLE == 1
-    vec2 p = (vCloudOrigin + worldDir.xz * (0.126 / (worldDir.y + 0.075))) * 14.0;
-    #else
     vec2 p = cloudPlane(worldDir, camPos, timeSec);
-    #endif
     vec2 detail = mat2(2.96, 2.22, -2.22, 2.96) * p + vec2(17.6, 32.2);
     float shape = filteredNoise(p);
     float fine = textureLod(noisetex, detail / float(noiseTextureResolution), 0.0).r;
-    #if defined(HELIOS_SKY_FIRST) && CLOUD_STYLE == 1
-    float t = saturate((mix(shape, fine, 0.32) - vCloudRamp.x) * vCloudRamp.y);
-    if (t == 0.0) return vec4(0.0);
-    float density = t * t * (3.0 - 2.0 * t);
-    #else
     float density = cloudDensity(mix(shape, fine, 0.32), st.rainAmt);
-    #endif
-    #if defined(HELIOS_SKY_FIRST) && CLOUD_STYLE == 1
-    // For the background pass these are the base color and color span.
-    float sc = saturate(dot(worldDir, st.sunDir));
-    float s4 = sqr(sqr(sc));
-    float rim = s4 * s4 * (1.0 - density * 0.68);
-    vec3 cloud = cDark + cLit * (shape * 0.47 + fine * 0.32) + vRimTint * rim;
-    float horBlend = pow3(1.0 - saturate(worldDir.y)) * vCloudRamp.w;
-    return vec4(mix(cloud, horizonCol, horBlend), density * smoothstep(0.015, 0.21, worldDir.y) * vCloudRamp.z);
-    #else
     float sc = saturate(dot(worldDir, st.sunDir));
     float s4 = sqr(sqr(sc));
     float rim = s4 * s4 * (1.0 - density * 0.68);
@@ -201,7 +182,6 @@ vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 hori
     cloud += mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), st.sunsetAmt) * (rim * (1.0 - st.rainAmt) * st.dayAmt);
     float horBlend = pow3(1.0 - saturate(worldDir.y)) * mix(0.52, 0.72, st.rainAmt);
     return vec4(mix(cloud, horizonCol, horBlend), density * smoothstep(0.015, 0.21, worldDir.y) * mix(0.88, 0.98, st.rainAmt));
-    #endif
     #else
     float planeDist = 175.0 / (worldDir.y + 0.075);
     vec2 wind = vec2(timeSec * 0.0024, timeSec * 0.0009);
@@ -242,6 +222,28 @@ vec4 computeClouds2D(vec3 worldDir, SkyTime st, vec3 cLit, vec3 cDark, vec3 hori
     return vec4(cloudCol, alpha);
     #endif
 }
+
+#ifdef HELIOS_CLOUD_PREFETCH
+// Issue both independent texture reads before evaluating the celestial light.
+vec2 cloudSamples(vec3 ray) {
+    vec2 p = (vCloudOrigin + ray.xz * (0.126 / (ray.y + 0.075))) * 14.0;
+    vec2 detail = mat2(2.96, 2.22, -2.22, 2.96) * p + vec2(17.6, 32.2);
+    return vec2(filteredNoise(p), textureLod(noisetex, detail / float(noiseTextureResolution), 0.0).r);
+}
+
+vec3 blendSkyClouds(vec3 sky, vec2 noisePair, float y, float h, float sc) {
+    float t = saturate((mix(noisePair.x, noisePair.y, 0.32) - vCloudRamp.x) * vCloudRamp.y);
+    if (t > 0.0 && y > 0.015) {
+        float density = t * t * (3.0 - 2.0 * t);
+        float s4 = sqr(sqr(sc));
+        float rim = s4 * s4 * (1.0 - density * 0.68);
+        vec3 cloud = vCloudDark + vCloudLit * (noisePair.x * 0.47 + noisePair.y * 0.32) + vRimTint * rim;
+        float alpha = density * smoothstep(0.015, 0.21, y) * vCloudRamp.z;
+        sky = mix(sky, mix(cloud, vHorizonCol, h * vCloudRamp.w), alpha);
+    }
+    return sky;
+}
+#endif
 
 vec3 solarGlow(float sc, float horizonFactor, float sunset) {
     float s2 = sc * sc;
@@ -317,7 +319,10 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
             sky += disc * smoothstep(0.9985, 0.99935, sc) * (horizonVis * discFade);
         }
         #endif
-        #if CLOUD_STYLE == 1
+        #ifdef HELIOS_CLOUD_PREFETCH
+        if (includeClouds && worldDir.y > 0.015)
+            sky = blendSkyClouds(sky, cloudSamples(worldDir), worldDir.y, horizonFactor, sc);
+        #elif CLOUD_STYLE == 1
         if (includeClouds) {
             vec4 cloud = computeClouds2D(worldDir, st, cloudLit, cloudDark, horizon, camPos, timeSec, !includeCelestial);
             sky = mix(sky, cloud.rgb, cloud.a);
@@ -326,11 +331,15 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
         return sky;
     }
     #endif
+    #ifdef HELIOS_CLOUD_PREFETCH
+    vec2 cloudLayer = cloudSamples(vec3(worldDir.x, up, worldDir.z));
+    #endif
+
     // Mie forward scattering around the sun.
     float sunCos = dot(worldDir, st.sunDir);
     float sunRise = smoothstep(-0.08, 0.06, st.sunHeight);
     float sunVis = horizonVis * sunRise * sunHaloFade;
-    if (sunVis > 0.001) {
+    if (sunVis > 0.001 && sunCos > 0.0) {
         sky += solarGlow(saturate(sunCos), horizonFactor, st.sunsetAmt) * sunVis;
     }
 
@@ -344,19 +353,21 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
 
         // HDR Sun Disc (blooms & tonemaps into warm white-gold core in AgX; hidden by full rain)
         float sunDiscVis = horizonVis * sunRise * discFade;
-        if (sunDiscVis > 0.01 && worldDir.y > -0.04) {
+        if (sunCos > 0.9985 && sunDiscVis > 0.01 && worldDir.y > -0.04) {
             float sunDisc = smoothstep(0.9985, 0.99935, sunCos);
             vec3 sunDiscCol = mix(vec3(14.0, 11.2, 7.6), vec3(15.0, 6.2, 2.2), st.sunsetAmt);
             sky += sunDiscCol * sunDisc * sunDiscVis * smoothstep(-0.04, 0.02, worldDir.y);
         }
 
         float moonDiscVis = horizonVis * moonRise * discFade;
-        if (moonDiscVis > 0.01 && worldDir.y > -0.04) {
+        if (moonCos > 0.9989 && moonDiscVis > 0.01 && worldDir.y > -0.04) {
             sky += moonDiscLight(worldDir, moonCos, moonDiscVis, smoothstep(-0.04, 0.02, worldDir.y));
         }
     }
 
-    #if CLOUD_STYLE == 1
+    #ifdef HELIOS_CLOUD_PREFETCH
+    if (includeClouds) sky = blendSkyClouds(sky, cloudLayer, worldDir.y, horizonFactor, saturate(sunCos));
+    #elif CLOUD_STYLE == 1
     if (includeClouds) {
         vec4 clouds = computeClouds2D(worldDir, st, cloudLit, cloudDark, horizon, camPos, timeSec, !includeCelestial);
         sky = mix(sky, clouds.rgb, clouds.a);
@@ -430,8 +441,10 @@ vec4 overworldFogLayer(
 
     // Fast early-out for nearby outdoor/cave terrain: 16m in clear weather, 9m in rain mist!
     float nearSkip = (st.rainAmt > 0.0) ? mix(16.0, 9.0, st.rainAmt) : 16.0;
-    if (eyeInWater == 0 && darkEffect < 0.001 && dist <= nearSkip && dist < farPlane * 0.70) {
-        return vec4(0.0, 0.0, 0.0, 1.0);
+    // Keep ordinary air on one path, away from fluid and status branches.
+    if (eyeInWater == 0 && darkEffect < 0.001) {
+        if (dist <= nearSkip && dist < farPlane * 0.70) return vec4(0.0, 0.0, 0.0, 1.0);
+        return airFogLayer(playerPos, dist, worldDir, st, horizonCol, farPlane, eyeSkySmooth);
     }
 
     if (eyeInWater == 1) {

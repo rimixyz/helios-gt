@@ -14,8 +14,6 @@ flat in vec4 vCloudRamp;
 #endif
 flat in float vUnderground;
 #endif
-#include "/lib/sky.glsl"
-
 #ifndef HELIOS_SKY_FIRST
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
@@ -45,6 +43,11 @@ flat in vec3 vCloudLit;
 flat in vec3 vCloudDark;
 flat in vec4 vSkyParams;
 #endif
+
+#if defined(HELIOS_SKY_FIRST) && defined(FAST_SKY) && CLOUD_STYLE == 1
+#define HELIOS_CLOUD_PREFETCH
+#endif
+#include "/lib/sky.glsl"
 
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -97,22 +100,23 @@ void main() {
             outColor = vec4(color, 1.0);
             return;
         }
-        // Above the horizon on a fully dark night, both star visibility
-        // and the moon's horizon fade are one. Twilight takes the full path.
-        if (vSkyParams.x <= -0.18 && worldDir.y >= 0.02) {
+        // At night the sunlit rim vanishes. Keep star and moon fades intact.
+        if (worldDir.y >= 0.02 && vSkyParams.x <= -0.18) {
+            #if CLOUD_STYLE == 1
+            vec2 samples = cloudSamples(worldDir);
+            #endif
             float h = pow3(1.0 - saturate(worldDir.y));
             vec3 color = mix(vZenithCol, vHorizonCol, h);
             float storm = saturate(thunderStrength) * vSkyParams.w;
             float moonVis = (1.0 - vSkyParams.w * 0.94) * (1.0 - storm);
             float moonDiscVis = saturate(1.0 - vSkyParams.w * 1.45);
             float moonCos = dot(worldDir, vMoonDir);
-            if (moonCos > 0.0 && moonVis > 0.001) color += moonHaloLight(moonCos, moonVis);
+            if (moonVis > 0.001) color += moonHaloLight(moonCos, moonVis);
             SkyTime moon = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 1.0, vSkyParams.z, vSkyParams.w);
             color += computeStars(worldDir, moon, frameTimeCounter);
-            if (moonDiscVis > 0.001) color += moonDiscLight(worldDir, moonCos, moonDiscVis, 1.0);
+            if (moonCos > 0.9989 && moonDiscVis > 0.001) color += moonDiscLight(worldDir, moonCos, moonDiscVis, 1.0);
             #if CLOUD_STYLE == 1
-            vec4 clouds = computeClouds2D(worldDir, moon, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
-            color = mix(color, clouds.rgb, clouds.a);
+            color = blendSkyClouds(color, samples, worldDir.y, h, 0.0);
             #endif
             outColor = vec4(color, 1.0);
             return;
@@ -123,31 +127,22 @@ void main() {
             vec3 color = mix(vZenithCol, vHorizonCol, h);
             #if CLOUD_STYLE == 1
             if (worldDir.y > 0.015) {
-                vec2 p = (vCloudOrigin + worldDir.xz * (0.126 / (worldDir.y + 0.075))) * 14.0;
-                vec2 detail = mat2(2.96, 2.22, -2.22, 2.96) * p + vec2(17.6, 32.2);
-                float shape = filteredNoise(p);
-                float fine = textureLod(noisetex, detail / float(noiseTextureResolution), 0.0).r;
-                float t = saturate((mix(shape, fine, 0.32) - vCloudRamp.x) * vCloudRamp.y);
-                if (t > 0.0) {
-                    float density = t * t * (3.0 - 2.0 * t);
-                    vec3 cloud = vCloudDark + vCloudLit * (shape * 0.47 + fine * 0.32);
-                    float alpha = density * smoothstep(0.015, 0.21, worldDir.y) * vCloudRamp.z;
-                    color = mix(color, mix(cloud, vHorizonCol, h * vCloudRamp.w), alpha);
-                }
+                color = blendSkyClouds(color, cloudSamples(worldDir), worldDir.y, h, 0.0);
             }
             #endif
             outColor = vec4(color, 1.0);
             return;
         }
         if (vSkyParams.x >= 0.06) {
+            #if CLOUD_STYLE == 1
+            vec2 samples = cloudSamples(worldDir);
+            #endif
             float h = pow3(1.0 - worldDir.y);
             float sc = saturate(dot(worldDir, vSunDir));
             vec3 color = mix(vZenithCol, vHorizonCol, h);
-            if (sc > 0.0) color += daylightDiscAndHalo(sc, h);
+            color += daylightDiscAndHalo(sc, h);
             #if CLOUD_STYLE == 1
-            SkyTime day = SkyTime(vSunDir, vMoonDir, vLightDir, vSkyParams.x, vSkyParams.y, 0.0, vSkyParams.z, vSkyParams.w);
-            vec4 clouds = computeClouds2D(worldDir, day, vCloudLit, vCloudDark, vHorizonCol, cameraPosition, frameTimeCounter, false);
-            color = mix(color, clouds.rgb, clouds.a);
+            color = blendSkyClouds(color, samples, worldDir.y, h, sc);
             #endif
             outColor = vec4(color, 1.0);
             return;

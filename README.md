@@ -1,4 +1,4 @@
-# Helios GT 1.1.1
+# Helios GT 1.1.2
 
 A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
@@ -6,7 +6,7 @@ A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 71
 
 ## Getting started
 
-1. With Iris installed, place **`Helios.GT.v1.1.1.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+1. With Iris installed, place **`Helios.GT.v1.1.2.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
 2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
 3. Open the shader pack settings to choose a profile. **Medium** is the default for the GT 710.
 
@@ -35,6 +35,12 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+## Performance in 1.1.2
+
+- **Low and Medium** start the cloud texture reads before shading the sun or moon. Ordinary blocks in daylight skip the night tint, emission and handheld lighting work when none of it contributes.
+- **Fog and water** take a shorter path in clear air. Nearby water skips fog calculations only where both atmospheric and border fog have zero weight. Underwater views and status effects retain their own paths.
+- The five presets keep their existing settings, including shadow distance, cloud detail and the rain and thunderstorm lighting introduced in 1.1.1.
 
 ## What’s new in 1.1.1
 
