@@ -32,6 +32,13 @@ uniform mat4 shadowProjection;
 uniform float endFlashIntensity;
 #endif
 
+#if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_VERTEX_LIGHT)
+#define HELIOS_SURFACE_TINT
+in vec3 vLampTint;
+#endif
+#ifdef HELIOS_VERTEX_LIGHT
+in float vNight;
+#endif
 #define HELIOS_USE_SHADOW_SAMPLER
 #include "/lib/lighting.glsl"
 
@@ -140,27 +147,16 @@ void main() {
         vec3 albedoLinear = toLinear(tex.rgb * tintColor);
         #ifdef HELIOS_VERTEX_FOG
         // Overlap the atlas fetch with the shadow lookup. Only covered texels
-        // need the night tint, handheld light, emission and fog below.
+        // need the night tint, emission and fog below.
         if (tex.a >= alphaTestRef)
         #endif
         {
             vec3 lit = albedoLinear * irradiance;
-            // Ordinary daylight already includes block light in vAmbient.
-            // A single branch covers tint, emissive materials and held lights.
-            if (vDay < 0.98 || matId >= 10010 || max(heldBlockLightValue, heldBlockLightValue2) > 0) {
-                if (vDay < 0.98) {
-                    float blue = (1.0 - vDay) * saturate(lmCoord.y * 4.0) * (1.0 - saturate(lmCoord.x * 2.2)) * (1.0 - nightVision);
-                    vec3 surface = mix(albedoLinear, luma(albedoLinear) * vec3(0.88, 0.96, 1.12), blue * 0.32);
+            if (vNight > 0.0 || matId >= 10010) {
+                if (vNight > 0.0) {
+                    vec3 surface = mix(albedoLinear, luma(albedoLinear) * vec3(0.88, 0.96, 1.12), vNight);
                     lit = surface * irradiance;
                 }
-                #ifdef HANDHELD_LIGHT
-                if (max(heldBlockLightValue, heldBlockLightValue2) > 0) {
-                    float ao = mix(0.35, 1.0, saturate(vanillaAO));
-                    vec3 warm = computeArtificialLight(lmCoord.x, playerPos, wNorm,
-                        heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
-                    lit += albedoLinear * warm * localLightScale(ao, lmCoord.y, vDay);
-                }
-                #endif
                 lit = applyEmission(lit, albedoLinear, matId);
             }
             #ifdef HELIOS_VERTEX_FOG
@@ -177,7 +173,26 @@ void main() {
                 st.sunDir = vLightDir * (vSunTime.y >= 0.0 ? 1.0 : -1.0);
                 st.moonDir = -st.sunDir;
                 st.sunHeight = vSunTime.y;
-                lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
+                // At up to 4/240 skylight, airFogLayer's eyeSky is exactly zero.
+                // Keep its cave falloff and border fade, skipping solar scattering.
+                if (eyeBrightnessSmooth.y <= 4 && vFogStartSq >= 0.0) {
+                    float amount = 0.0;
+                    #ifdef ATMOSPHERIC_FOG
+                    float height = 1.0 / (1.0 + max(playerPos.y + 8.0, 0.0) * 0.018);
+                    float density = (0.00145 + vSunTime.x * 0.0018) * FOG_DENSITY;
+                    float fx = max(dist - 16.0, 0.0) * density * mix(0.65, 1.30, height);
+                    amount = (1.0 - 1.0 / (1.0 + fx + 0.55 * fx * fx)) * 0.32;
+                    #endif
+                    #ifdef BORDER_FOG
+                    amount = max(amount, smoothstep(far * 0.70, far * 0.98, dist));
+                    #endif
+                    lit = mix(lit, vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08), amount);
+                } else if (vFogStartSq >= 0.0) {
+                    vec4 layer = airFogLayer(playerPos, dist, worldDir, st, vHorizonCol, far, eyeSky);
+                    lit = lit * layer.a + layer.rgb;
+                } else {
+                    lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
+                }
             }
             #endif
             fragColor = vec4(max(lit, vec3(0.0)), 1.0);

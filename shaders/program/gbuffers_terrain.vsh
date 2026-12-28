@@ -1,9 +1,18 @@
+#ifdef IRIS_FEATURE_CUSTOM_IMAGES
+#extension GL_ARB_shader_image_load_store : enable
+#endif
 // Helios GT - Terrain Vertex Shader (Solid & Cutout)
 // Hoists SkyTime & sky/sun colors to flat outs -> saves ~45 ALU ops/pixel on GT 710!
 
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/sky.glsl"
+#include "/lib/lamps.glsl"
+#include "/lib/lamp_grid.glsl"
+
+#if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_VERTEX_LIGHT)
+out vec3 vLampTint;
+#endif
 
 #ifdef HELIOS_VERTEX_LIGHT
 #if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
@@ -52,6 +61,7 @@ out vec3 worldNormal;
 flat out int matId;
 
 #ifdef HELIOS_VERTEX_LIGHT
+out float vNight;
 out vec3 vAmbient;
 out vec3 vSunFlux;
 flat out vec3 vLightDir;
@@ -127,6 +137,9 @@ void main() {
         #ifdef HELIOS_VERTEX_LIGHT
         vLightDir = st.lightDir;
         vDay = st.dayAmt;
+        float nightShift = (1.0 - vDay) * (1.0 - nightVision) * 0.32;
+        vNight = vDay < 0.98 ? nightShift * saturate(lmCoord.y * 4.0)
+                             * (1.0 - saturate(lmCoord.x * 2.2)) : 0.0;
         vec3 zenith;
         vec3 direct;
         #ifdef HELIOS_VERTEX_FOG
@@ -179,17 +192,19 @@ void main() {
         vAmbient = surfaceAmbient(worldNormal, lmCoord.y, zenith, vHorizonCol,
                                   st.dayAmt, st.rainAmt, nightVision) * (ao * damp);
 
-        // Interpolate the existing block lightmap with the ambient term.
-        // When a hand emits light the fragment shader combines both sources
-        // using max() so they never add twice on a nearby surface.
-        #ifdef HANDHELD_LIGHT
-        if (max(heldBlockLightValue, heldBlockLightValue2) <= 0)
-        #endif
-        {
-            if (lmCoord.x > 0.0) {
-                vAmbient += computeArtificialLight(lmCoord.x, pPos, worldNormal, 0, 0, frameTimeCounter)
-                          * localLightScale(ao, lmCoord.y, st.dayAmt);
-            }
+        // Shade local lights once per vertex on Low / Medium. Their
+        // contribution travels in the existing ambient interpolator.
+        if (lmCoord.x > 0.0
+            #ifdef HANDHELD_LIGHT
+            || max(heldBlockLightValue, heldBlockLightValue2) > 0
+            #endif
+        ) {
+            vec3 tint = fireTint;
+            #ifdef HELIOS_LAMP_FIELD
+            if (lmCoord.x > 0.05) tint = nearbyTint(pPos, cameraPosition);
+            #endif
+            vAmbient += localLighting(lmCoord.x, tint, pPos, worldNormal, heldBlockLightValue,
+                                      heldBlockLightValue2, frameTimeCounter) * localLightScale(ao, lmCoord.y, st.dayAmt);
         }
         float ndl = dot(worldNormal, vLightDir);
         float diffuse = max(ndl, 0.0) * smoothstep(0.015, 0.11, ndl);
@@ -212,6 +227,9 @@ void main() {
         vSunFlux *= SHADOW_STRENGTH;
         #endif
         #else
+        #ifdef HELIOS_LAMP_FIELD
+        vLampTint = lmCoord.x > 0.05 ? nearbyTint(pPos, cameraPosition) : fireTint;
+        #endif
         vSunDir     = st.sunDir;
         vLightDir   = st.lightDir;
         vDirectCol  = getSunLightColor(st) + getMoonLightColor(st);

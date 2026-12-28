@@ -1,3 +1,6 @@
+#ifdef IRIS_FEATURE_CUSTOM_IMAGES
+#extension GL_ARB_shader_image_load_store : enable
+#endif
 // Helios GT - Shadow Vertex Shader (Cutout blocks & optional waving foliage)
 
 #include "/lib/settings.glsl"
@@ -10,6 +13,11 @@ uniform float frameTimeCounter;
 uniform vec3 cameraPosition;
 uniform mat4 shadowModelView;
 uniform mat4 shadowModelViewInverse;
+
+#ifdef HELIOS_LAMP_FIELD
+#define HELIOS_LAMP_WRITER
+#include "/lib/lamp_grid.glsl"
+#endif
 
 out vec2 texCoord;
 flat out int vSolidShadow;
@@ -42,6 +50,11 @@ void main() {
     #endif
 
     vec4 viewPos = gl_ModelViewMatrix * gl_Vertex;
+
+    #ifdef HELIOS_LAMP_FIELD
+    if (matId >= 10010)
+        registerLamp(matId, (shadowModelViewInverse * viewPos).xyz, cameraPosition);
+    #endif
 
     #ifdef WAVING_FOLIAGE
     float waveWeight = 0.0;

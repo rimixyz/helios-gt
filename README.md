@@ -1,4 +1,4 @@
-# Helios GT 1.1.2
+# Helios GT 1.1.3
 
 A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
@@ -6,7 +6,7 @@ A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 71
 
 ## Getting started
 
-1. With Iris installed, place **`Helios.GT.v1.1.2.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+1. With Iris installed, place **`Helios.GT.v1.1.3.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
 2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
 3. Open the shader pack settings to choose a profile. **Medium** is the default for the GT 710.
 
@@ -35,6 +35,14 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+## Lighting in 1.1.3
+
+Torches and lanterns now have an amber core and cast warmer light. The default **Torch warmth** setting approximates a 2,000 K flame. To soften it without changing daylight, try **75%** under **Lighting**.
+
+- **Lamp colors** distinguishes soul fire, copper, redstone, sea lanterns, glowstone, amethyst and froglights. When both hands carry light sources, the brighter one sets the handheld color.
+- **Nearby color** tints light already reaching nearby Overworld terrain and water. It uses the existing shadow pass and a 16 KiB grid on Iris with custom images. Close lights can share a tint, including across a thin wall. With shadows or custom images unavailable, placed lights keep their own colors and surrounding block light uses the warm palette.
+- **Low and Medium** calculate local lighting at terrain and water vertices, then interpolate it across the surface. This saves work with a light in hand. The falloff can look softer on large faces. Shadows, render resolution and profile settings are unchanged.
 
 ## Performance in 1.1.2
 
@@ -76,8 +84,8 @@ Medium shortens the shadow range from 48 to 32 blocks and reserves several costl
 
 - **Shadows.** The local player casts sun and moon shadows independently of other entities. Medium keeps a 512 × 512 map with extra detail nearby. Projected shadows gradually blend into skylight shading between 14 and 28 blocks to reduce visible transitions while walking.
 - **Forests and terrain.** Vertex lighting, overlapping texture and shadow reads, and simpler canopy fog reduce work on dense foliage. Grass darkens at the roots. Leaves keep their texture cutouts and shadows retain native-resolution filtering.
-- **Color and torches.** Natural GT preserves detail in bright surfaces and dark clothing. Flames have a pale core and amber falloff. A mask keeps torch handles and lantern frames dark. Daylight reduces outdoor torch intensity. Iris computes the flicker once per frame.
-- **Caves.** The sky through a cave opening follows the time of day. Ambient light is more neutral, held items receive fill light and sun shafts fade near walls. Handheld lighting still uses per-pixel distance and facing.
+- **Color and torches.** Natural GT preserves detail in bright surfaces and dark clothing. In 1.1.0, flames had a pale core and amber falloff. A mask keeps torch handles and lantern frames dark. Daylight reduces outdoor torch intensity. Iris computes the flicker once per frame.
+- **Caves.** The sky through a cave opening follows the time of day. Ambient light is more neutral, held items receive fill light and sun shafts fade near walls. Version 1.1.0 calculated handheld lighting per pixel.
 - **Sky and water.** Fast Sky skips stars in daylight and sunlight at night. Water reflects broad cloud shapes and reads riverbed depth while computing waves and shadows.
 - **Effects and controls.** Bloom and sun shafts share a pass at one quarter of each screen dimension. The menu grows from 3 to 5 profiles and from 44 to 48 options with English and Brazilian Portuguese tooltips, including color temperature and reflection strength.
 

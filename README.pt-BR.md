@@ -1,4 +1,4 @@
-# Helios GT 1.1.2
+# Helios GT 1.1.3
 
 Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
@@ -6,7 +6,7 @@ Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeFo
 
 ## Primeiros passos
 
-1. Com o Iris instalado, coloque **`Helios.GT.v1.1.2.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+1. Com o Iris instalado, coloque **`Helios.GT.v1.1.3.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
 2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
 3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão recomendado para a GT 710.
 
@@ -35,6 +35,14 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+## Iluminação na 1.1.3
+
+Tochas e lanternas ganharam um centro âmbar e uma luz mais quente. O padrão de **Calor das tochas** simula uma chama próxima de 2.000 K. Para suavizar o efeito sem alterar a luz do dia, experimente **75%** no menu **Iluminação**.
+
+- **Cores das lâmpadas** diferencia as luzes de alma, cobre, redstone, lanterna do mar, pedra luminosa, ametista e anfibrilho. Se você carregar uma fonte em cada mão, a mais forte define a cor da luz portátil.
+- **Cor nos blocos próximos** dá cor à luz que já chega ao terreno e à água no mundo normal. O efeito aproveita o cálculo das sombras e uma grade de 16 KiB no Iris com suporte a imagens personalizadas. Luzes próximas podem compartilhar o tom, inclusive através de uma parede fina. Sem sombras ou sem esse recurso do Iris, as fontes mantêm suas cores e a iluminação dos blocos ao redor usa os tons quentes.
+- **Baixo e Médio** calculam a luz local nos vértices do terreno e da água e interpolam o resultado pela superfície. Isso economiza trabalho com a tocha na mão e pode suavizar o gradiente em faces grandes. Os perfis mantêm a resolução e os ajustes de sombras.
 
 ## Desempenho na 1.1.2
 
@@ -76,8 +84,8 @@ O Médio reduz o alcance das sombras de 48 para 32 blocos e deixa os efeitos mai
 
 - **Sombras.** O jogador projeta sombra com o sol e a lua, independentemente da opção de sombras de outras entidades. No Médio, o mapa de 512 × 512 preserva o detalhe próximo. Entre 14 e 28 blocos, a sombra se mistura gradualmente à iluminação do mundo, suavizando o aparecimento das sombras ao caminhar.
 - **Mata e terreno.** O shader calcula parte da iluminação nos vértices, sobrepõe as consultas de textura e de sombra e simplifica a neblina nas copas. O capim escurece na raiz. As folhas mantêm os recortes da textura. O filtro de sombras continua na resolução da cena.
-- **Cores e tochas.** A curva Natural GT reduz a perda de detalhes nas áreas claras e nas roupas escuras. O centro da chama fica mais claro, o entorno continua âmbar e os cabos das tochas e as armações das lanternas deixam de brilhar. A luz das tochas pesa menos sob o sol. O Iris calcula a oscilação da chama uma vez por quadro.
-- **Cavernas.** O céu visto pela saída acompanha o horário mesmo no fundo da caverna. A luz ambiente fica mais neutra, a mão e os itens recebem iluminação mínima e os raios de sol enfraquecem perto das paredes. Uma tocha na mão ainda ilumina por pixel.
+- **Cores e tochas.** A curva Natural GT reduz a perda de detalhes nas áreas claras e nas roupas escuras. Na 1.1.0, a chama ganhou um centro mais claro com bordas âmbar. Os cabos das tochas e as armações das lanternas deixaram de brilhar. A luz das tochas pesa menos sob o sol. O Iris calcula a oscilação da chama uma vez por quadro.
+- **Cavernas.** O céu visto pela saída acompanha o horário mesmo no fundo da caverna. A luz ambiente fica mais neutra, a mão e os itens recebem iluminação mínima e os raios de sol enfraquecem perto das paredes. Na 1.1.0, a tocha na mão ainda usava iluminação por pixel.
 - **Céu e água.** O céu rápido evita cálculos de estrelas durante o dia e de sol à noite. O reflexo da água aproveita as formas principais das nuvens. O shader lê a profundidade do rio enquanto calcula as ondas e as sombras.
 - **Efeitos e menu.** O bloom e os raios de sol compartilham uma etapa a um quarto da largura e da altura da imagem. O menu passou de 3 para 5 perfis e de 44 para 48 opções com ajuda em português e inglês, incluindo controles de temperatura de cor e intensidade dos reflexos.
 

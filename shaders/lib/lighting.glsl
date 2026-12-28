@@ -120,42 +120,55 @@ float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distF
 // Shared across all lit surfaces and updated by the Iris expression engine.
 uniform float heliosFireWave;
 #endif
-// Warm torch/lantern blocklight and dynamic handheld light.
-vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal, int held1, int held2, float timeSec) {
-    float bl = saturate(blockLight);
-    float bl2 = bl * bl;
-    float bCurve = bl2 * (0.86 * bl + 0.67);
 
+#include "/lib/lamps.glsl"
+
+#ifdef HANDHELD_LIGHT
+uniform int heldItemId;
+uniform int heldItemId2;
+#endif
+
+// Keep the lightmap falloff. A held light contributes only the
+// missing intensity, preserving the hue of stronger placed lights.
+vec3 localLighting(float blockLight, vec3 tint, vec3 playerPos, vec3 normal,
+                   int held1, int held2, float timeSec) {
+    float bl = saturate(blockLight);
+    float block = bl * bl * (0.86 * bl + 0.67);
+    vec3 light = tint * block;
     #ifdef HANDHELD_LIGHT
-    int heldMax = max(held1, held2);
-    if (heldMax > 0) {
-        float heldVal = float(heldMax);
-        float maxRange = heldVal * 1.15;
-        float dSq = dot(playerPos, playerPos);
-        if (dSq < maxRange * maxRange) {
-            float d = sqrt(dSq);
-            float atten = 1.0 - d / maxRange;
-            atten = atten * atten;
-            float facing = (d > 0.001) ? mix(0.45, 1.0, saturate(dot(worldNormal, -playerPos / d))) : 0.85;
-            bCurve = max(bCurve, atten * (heldVal / 15.0) * 1.44 * facing);
+    int level = max(held1, held2);
+    if (level > 0) {
+        float radius = float(level) * 1.15;
+        float d2 = dot(playerPos, playerPos);
+        if (d2 < radius * radius) {
+            float inv = inversesqrt(max(d2, 1e-8));
+            float atten = 1.0 - d2 * inv / radius;
+            float facing = d2 > 1e-6 ? mix(0.45, 1.0, saturate(dot(normal, -playerPos) * inv)) : 0.85;
+            float hand = atten * atten * (float(level) * 0.096) * facing;
+            if (hand > block) {
+                int id = held1 >= held2 ? heldItemId : heldItemId2;
+                light += lampTint(id) * (hand - block);
+            }
         }
     }
     #endif
-
-    if (bCurve <= 0.0001) return vec3(0.0);
     #ifdef TORCH_FLICKER
         #ifdef IS_IRIS
-        bCurve *= 0.985 + 0.015 * heliosFireWave;
+        light *= 0.985 + 0.015 * heliosFireWave;
         #else
-        bCurve *= 0.985 + 0.015 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
+        light *= 0.985 + 0.015 * sin(timeSec * 6.5 + sin(timeSec * 11.3));
         #endif
     #endif
+    return light;
+}
 
-    // Warm edges, pale center. The green channel stays close to neutral
-    // so wood, skin and stone retain their own colors in bright rooms.
-    vec3 outer = vec3(1.0) + vec3(0.40, -0.07, -0.52) * TORCH_WARMTH;
-    vec3 core  = vec3(1.0) + vec3(0.22,  0.02, -0.31) * TORCH_WARMTH;
-    return mix(outer, core, saturate(bCurve * 0.66)) * bCurve;
+vec3 computeArtificialLight(float blockLight, vec3 playerPos, vec3 worldNormal,
+                            int held1, int held2, float timeSec) {
+    #ifdef HELIOS_SURFACE_TINT
+    return localLighting(blockLight, vLampTint, playerPos, worldNormal, held1, held2, timeSec);
+    #else
+    return localLighting(blockLight, fireTint, playerPos, worldNormal, held1, held2, timeSec);
+    #endif
 }
 
 // Wet ground specular shine during rain
@@ -205,26 +218,20 @@ float localLightScale(float ao, float sky, float day) {
     return (0.75 + 0.25 * ao) * (1.0 - 0.42 * day * sky * sky);
 }
 
-vec3 lampEmission(vec3 lit, vec3 albedo, int matId) {
-    // A lightmap alone cannot distinguish a flame from the handle on the
-    // same quad. Use the bright texels of the resource pack as a mask.
+vec3 lampEmission(vec3 lit, vec3 albedo, int id) {
+    // Preserve dark handles, frames and unlit parts of textured blocks.
     float peak = max(albedo.r, max(albedo.g, albedo.b));
-    float mask = smoothstep(0.32, 0.84, peak);
-    vec3 core = matId == 10013 ? vec3(1.0, 0.83, 0.54) : vec3(0.53, 0.86, 1.0);
-    vec3 flame = mix(albedo, core * peak, 0.32 * mask);
-    return max(lit, flame * (2.35 * mask));
+    float mask = smoothstep(0.27, 0.83, peak);
+    if (id == 10021) mask *= smoothstep(0.03, 0.18, albedo.r - albedo.b);
+    vec3 tint = lampCore(id);
+    // The core keeps some texture detail even under white daylight.
+    vec3 core = tint * (peak * 0.80 + albedo * 0.20);
+    return mix(lit, core, mask);
 }
 
 vec3 applyEmission(vec3 lit, vec3 albedoLinear, int matId) {
     if (matId >= 10010) {
-        if (matId == 10010) {
-            lit = max(lit, albedoLinear * vec3(2.60, 2.05, 1.45));
-        } else if (matId == 10011) {
-            lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
-        }
-        else if (matId == 10013 || matId == 10014) {
-            lit = lampEmission(lit, albedoLinear, matId);
-        }
+        if (isLamp(matId)) lit = lampEmission(lit, albedoLinear, matId);
         #ifdef EMISSIVE_ORES
         else if (matId == 10012) {
             float chroma = max(max(albedoLinear.r, albedoLinear.g), albedoLinear.b) - min(min(albedoLinear.r, albedoLinear.g), albedoLinear.b);
@@ -343,9 +350,7 @@ vec3 shadeNetherSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec
     float aoAmt     = mix(0.40, 1.0, saturate(vanillaAO));
 
     vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + artLight);
-    if (matId == 10010) lit = max(lit, albedoLinear * vec3(2.85, 2.15, 1.45));
-    else if (matId == 10011) lit = max(lit, albedoLinear * vec3(1.85, 2.25, 2.55));
-    else if (matId == 10013 || matId == 10014) lit = lampEmission(lit, albedoLinear, matId);
+    if (isLamp(matId)) lit = lampEmission(lit, albedoLinear, matId);
     #ifdef EMISSIVE_ORES
     else if (matId == 10012) lit += albedoLinear * 0.85;
     #endif
@@ -362,9 +367,7 @@ vec3 shadeEndSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 l
     float aoAmt    = mix(0.40, 1.0, saturate(vanillaAO));
 
     vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + direct * mix(0.65, 1.0, aoAmt) + artLight);
-    if (matId == 10010) lit = max(lit, albedoLinear * vec3(2.5, 2.0, 1.4));
-    else if (matId == 10011) lit = max(lit, albedoLinear * vec3(2.1, 2.3, 2.8));
-    else if (matId == 10013 || matId == 10014) lit = lampEmission(lit, albedoLinear, matId);
+    if (isLamp(matId)) lit = lampEmission(lit, albedoLinear, matId);
     return lit;
 }
 

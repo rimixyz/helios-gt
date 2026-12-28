@@ -5,6 +5,9 @@
 
 uniform sampler2D gtexture;
 uniform float alphaTestRef;
+#ifdef IS_IRIS
+uniform int currentRenderedItemId;
+#endif
 uniform float nightVision;
 uniform float frameTimeCounter;
 uniform int heldBlockLightValue;
@@ -40,10 +43,14 @@ void main() {
     vec3 albedoLinear = toLinear(tex.rgb);
     vec3 wNorm = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
 
+    int item = 0;
+    #ifdef IS_IRIS
+    if (isLamp(currentRenderedItemId)) item = currentRenderedItemId;
+    #endif
     #ifdef DIM_OVERWORLD
         vec3 lit = shadeOverworldSurface(
             albedoLinear, wNorm, vec3(0.0), vec3(0.0, 0.0, -1.0), lmCoord, 1.0,
-            vHandShadow, 0, vLightDir, vDirectCol,
+            vHandShadow, item, vLightDir, vDirectCol,
             vZenithCol, vHorizonCol, vDayRain.x, vDayRain.y,
             heldBlockLightValue, heldBlockLightValue2,
             0.0, nightVision, frameTimeCounter
@@ -52,10 +59,10 @@ void main() {
         vec3 fill = vec3(0.032, 0.035, 0.042) * (CAVE_BRIGHTNESS / 0.12);
         fragColor = vec4(sanitizeHDR(max(lit, albedoLinear * fill)), tex.a);
     #elif defined(DIM_NETHER)
-        vec3 lit = shadeNetherSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, 0, toLinear(fogColor), heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
+        vec3 lit = shadeNetherSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, item, toLinear(fogColor), heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #else
-        vec3 lit = shadeEndSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, 0, heldBlockLightValue, heldBlockLightValue2, nightVision, endFlashIntensity, frameTimeCounter);
+        vec3 lit = shadeEndSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, item, heldBlockLightValue, heldBlockLightValue2, nightVision, endFlashIntensity, frameTimeCounter);
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #endif
 }

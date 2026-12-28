@@ -46,8 +46,15 @@ const float sunPathRotation = -32.0; // [-60.0 -45.0 -38.0 -32.0 -25.0 -15.0 0.0
 // #define FOLIAGE_SSS
 // #define WAVING_FOLIAGE
 #define HANDHELD_LIGHT
-#define TORCH_WARMTH 0.75 // [0.50 0.75 1.00 1.25 1.50]
+#define TORCH_WARMTH 1.00 // [0.50 0.75 1.00 1.25 1.50]
 #define TORCH_FLICKER
+#define COLORED_LAMPS
+#define LAMP_SPILL
+#ifdef LAMP_SPILL
+    #if defined(IRIS_FEATURE_CUSTOM_IMAGES) && defined(ENABLE_SHADOWS) && defined(DIM_OVERWORLD) && defined(COLORED_LAMPS)
+        #define HELIOS_LAMP_FIELD
+    #endif
+#endif
 #define EMISSIVE_ORES
 #define NIGHT_BRIGHTNESS 1.00 // [0.40 0.60 0.80 1.00 1.25 1.50 1.80 2.20]
 #define CAVE_BRIGHTNESS 0.12 // [0.02 0.04 0.06 0.08 0.12 0.16 0.22 0.30]

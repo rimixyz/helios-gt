@@ -41,6 +41,10 @@ uniform mat4 shadowProjection;
 uniform float endFlashIntensity;
 #endif
 
+#if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_FAST_WATER)
+#define HELIOS_SURFACE_TINT
+in vec3 vLampTint;
+#endif
 #define HELIOS_USE_SHADOW_SAMPLER
 #include "/lib/lighting.glsl"
 #include "/lib/water.glsl"
@@ -146,10 +150,6 @@ void main() {
             #ifdef HELIOS_FAST_WATER
             vec3 ambLight = vWaterFill * (lmCoord.y * lmCoord.y) + caveWaterAmb;
             vec3 artLight = vWaterLight;
-            #ifdef HANDHELD_LIGHT
-            if (max(heldBlockLightValue, heldBlockLightValue2) > 0)
-                artLight = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
-            #endif
             #else
             vec3 ambLight = mix(vZenithCol, vHorizonCol, 0.5) * 0.42 * (lmCoord.y * lmCoord.y) + caveWaterAmb;
             vec3 artLight = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);

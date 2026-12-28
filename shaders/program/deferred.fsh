@@ -75,23 +75,22 @@ void main() {
     #if defined(HELIOS_SKY_FIRST) && defined(FAST_SKY)
     // Skip celestial lighting below the horizon and night effects in daylight.
     if (isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
-        if (worldDir.y <= -0.12) {
-            vec3 low = vHorizonCol * (1.0 - 0.62 * saturate(-worldDir.y * 3.5));
-            if (vUnderground > 0.0) {
-                vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);
-                low = mix(low, cave, vUnderground * smoothstep(0.0, 0.20, -worldDir.y));
-            }
-            outColor = vec4(low, 1.0);
-            return;
-        }
-        // Between the lower cutoff and the horizon we only need the
-        // gradient, the attenuated solar halo and the underground fade.
-        if (vSkyParams.x >= 0.06 && worldDir.y < 0.0) {
-            float y = worldDir.y;
-            vec3 color = mix(vHorizonCol, vHorizonCol * 0.38, saturate(-y * 3.5));
-            if (vSkyParams.w < 0.87) {
-                float sc = saturate(dot(worldDir, vSunDir));
-                if (sc > 0.0) color += daylightDiscAndHalo(sc, 1.0) * smoothstep(-0.12, -0.02, y);
+        // No stars or clouds below the horizon. Outside twilight only
+        // the sun or the moon can contribute to the narrow rim.
+        float y = worldDir.y;
+        if (y <= -0.12 || (y < 0.0 && (vSkyParams.x >= 0.06 || vSkyParams.x <= -0.18))) {
+            vec3 color = vHorizonCol * (1.0 - 0.62 * saturate(-y * 3.5));
+            if (y > -0.12) {
+                float fade = smoothstep(-0.12, -0.02, y);
+                if (vSkyParams.x <= -0.18) {
+                    float m = dot(worldDir, vMoonDir);
+                    float storm = saturate(thunderStrength) * vSkyParams.w;
+                    float vis = fade * (1.0 - vSkyParams.w * 0.94) * (1.0 - storm);
+                    if (vis > 0.001 && m > 0.0) color += moonHaloLight(m, vis);
+                } else if (vSkyParams.w < 0.87) {
+                    float sc = saturate(dot(worldDir, vSunDir));
+                    if (sc > 0.0) color += daylightDiscAndHalo(sc, 1.0) * fade;
+                }
             }
             if (vUnderground > 0.0) {
                 vec3 cave = vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08);

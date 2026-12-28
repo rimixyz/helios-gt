@@ -1,8 +1,20 @@
+#ifdef IRIS_FEATURE_CUSTOM_IMAGES
+#extension GL_ARB_shader_image_load_store : enable
+#endif
 // Helios GT - Water & Translucent Blocks Vertex Shader (hoists SkyTime to flat outs)
 
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
 #include "/lib/sky.glsl"
+#include "/lib/lamps.glsl"
+#include "/lib/lamp_grid.glsl"
+
+#ifdef HELIOS_LAMP_FIELD
+uniform vec3 cameraPosition;
+#ifndef HELIOS_FAST_WATER
+out vec3 vLampTint;
+#endif
+#endif
 
 #ifdef HELIOS_FAST_WATER
 #if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
@@ -68,6 +80,9 @@ void main() {
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
+        #if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_FAST_WATER)
+        vLampTint = lmCoord.x > 0.05 ? nearbyTint(playerPos, cameraPosition) : fireTint;
+        #endif
         #ifdef HELIOS_FAST_WATER
         vWaterFill = mix(vZenithCol, vHorizonCol, 0.5) * 0.42;
         vWaterTint = mix(vDirectCol, vDirectCol * vec3(1.08, 0.98, 0.90), st.sunsetAmt) * (1.0 - st.rainAmt * 0.92);
@@ -77,12 +92,17 @@ void main() {
         vCloudDark = lowCol;
         vCloudLit  = highCol;
         vWaterLight = vec3(0.0);
-        #ifdef HANDHELD_LIGHT
-        if (max(heldBlockLightValue, heldBlockLightValue2) <= 0)
-        #endif
-        {
-            if (lmCoord.x > 0.0)
-                vWaterLight = computeArtificialLight(lmCoord.x, playerPos, worldNormal, 0, 0, frameTimeCounter);
+        if (lmCoord.x > 0.0
+            #ifdef HANDHELD_LIGHT
+            || max(heldBlockLightValue, heldBlockLightValue2) > 0
+            #endif
+        ) {
+            vec3 tint = fireTint;
+            #ifdef HELIOS_LAMP_FIELD
+            if (lmCoord.x > 0.05) tint = nearbyTint(playerPos, cameraPosition);
+            #endif
+            vWaterLight = localLighting(lmCoord.x, tint, playerPos, worldNormal,
+                heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
         }
         #ifdef HELIOS_SHADOW_VERTEX
         vec3 n = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));

@@ -1,4 +1,4 @@
-# Helios GT 1.1.2 | English
+# Helios GT 1.1.3 | English
 
 profile.comment=Medium keeps the Smooth look and is recommended for GT 710. Low skips dynamic shadows. High adds bloom and sun rays. Very High adds scene reflections. Ultra favors detail.
 profile.LOW=Low
@@ -76,10 +76,14 @@ option.HANDHELD_LIGHT.comment=Lights nearby surfaces when either hand holds a gl
 option.EMISSIVE_ORES=Glowing ores
 option.EMISSIVE_ORES.comment=Highlights ore veins while leaving nearby blocks untouched.
 option.TORCH_WARMTH=Torch warmth
-option.TORCH_WARMTH.comment=Lower for a neutral tint or raise for amber tones. Also affects other block lights.
+option.TORCH_WARMTH.comment=Adjusts the warm light of torches, lanterns and unidentified sources. The default approximates a flame near 2000 K.
+option.COLORED_LAMPS=Lamp colors
+option.COLORED_LAMPS.comment=Give soul, copper, redstone, sea lanterns and other sources distinct colors in the world and in your hands.
+option.LAMP_SPILL=Nearby color
+option.LAMP_SPILL.comment=Use shadows and Iris custom images to tint existing light on nearby Overworld blocks. Requires Lamp colors.
 value.TORCH_WARMTH.0.50=50%
 value.TORCH_WARMTH.0.75=75%
-value.TORCH_WARMTH.1.00=100%
+value.TORCH_WARMTH.1.00=Flame (~2000 K)
 value.TORCH_WARMTH.1.25=125%
 value.TORCH_WARMTH.1.50=150%
 option.TORCH_FLICKER=Light flicker

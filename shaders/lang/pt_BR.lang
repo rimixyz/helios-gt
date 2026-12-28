@@ -1,4 +1,4 @@
-# Helios GT 1.1.2 | Português (Brasil)
+# Helios GT 1.1.3 | Português (Brasil)
 
 profile.comment=Médio mantém o visual do Fluido e é o recomendado para a GT 710. Baixo desliga as sombras. Alto inclui halo e raios de sol. Muito alto adiciona reflexos da cena. Ultra prioriza detalhes.
 profile.LOW=Baixo
@@ -76,10 +76,14 @@ option.HANDHELD_LIGHT.comment=Ilumina superfícies próximas ao segurar uma font
 option.EMISSIVE_ORES=Minérios luminosos
 option.EMISSIVE_ORES.comment=Realça os veios de minério sem iluminar os blocos vizinhos.
 option.TORCH_WARMTH=Calor das tochas
-option.TORCH_WARMTH.comment=Reduza para uma luz mais neutra ou aumente para tons de âmbar. Também afeta outras luzes de bloco.
+option.TORCH_WARMTH.comment=Ajusta a luz quente de tochas, lanternas e fontes sem cor identificada. O padrão simula uma chama próxima de 2000 K.
+option.COLORED_LAMPS=Cores das lâmpadas
+option.COLORED_LAMPS.comment=Diferencia as cores de alma, cobre, redstone, lanternas do mar e outras fontes no mundo e nas mãos.
+option.LAMP_SPILL=Cor nos blocos próximos
+option.LAMP_SPILL.comment=Usa as sombras e as imagens personalizadas do Iris para colorir a luz que já chega aos blocos próximos no mundo normal. Requer Cores das lâmpadas.
 value.TORCH_WARMTH.0.50=50%
 value.TORCH_WARMTH.0.75=75%
-value.TORCH_WARMTH.1.00=100%
+value.TORCH_WARMTH.1.00=Chama (~2000 K)
 value.TORCH_WARMTH.1.25=125%
 value.TORCH_WARMTH.1.50=150%
 option.TORCH_FLICKER=Cintilação
