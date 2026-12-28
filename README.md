@@ -36,6 +36,51 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
 
+## 1.2.0 summary vs 1.1.2
+
+Version 1.2.0 is the first public release after 1.1.2 and brings together five milestones: the Nether overhaul, the Overworld flat-terrain shadow fix, the new End sky and lighting, plus the biome-adaptive water and colored lighting work started in local 1.1.3. All five profiles retain their resolution, shadow distance and compatibility settings.
+
+### Consolidated comparison across all three dimensions (GeForce GT 710)
+
+GPU time in milliseconds on **Medium**, 1360 × 697, NVIDIA driver 456.71, moving camera, five warm-up frames and interleaved runs comparing **1.1.2 public** (`a80b0c82cf14`) and **1.2.0** (`ffffdfc30cb5`). The table shows Round 2 with **151 samples** per version and scene in reversed order (lower is better).
+
+| Dimension & scene | 1.1.2 median | 1.2.0 median | Change | 1.1.2 P95 | 1.2.0 P95 | 1.1.2 P99 | 1.2.0 P99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Overworld** · Day | 2.77 | 2.75 | −0.6% | 2.92 | 2.93 | 3.05 | 3.04 |
+| **Overworld** · Night | 3.13 | 2.88 | −8.0% | 3.53 | 3.20 | 3.62 | 3.33 |
+| **Overworld** · Flat ground in sun | 2.40 | 2.43 | +1.4% | 2.96 | 2.86 | 3.19 | 3.32 |
+| **Overworld** · Player shadow at feet | 2.15 | 2.15 | −0.2% | 2.52 | 2.33 | 2.71 | 2.55 |
+| **Overworld** · Dense forest | 4.11 | 4.04 | −1.8% | 4.45 | 4.36 | 4.51 | 4.49 |
+| **Overworld** · Canopy in rain | 5.71 | 5.19 | −9.1% | 6.04 | 5.55 | 6.14 | 5.62 |
+| **Overworld** · Thunderstorm | 3.75 | 3.72 | −0.9% | 4.05 | 4.00 | 4.18 | 4.08 |
+| **Overworld** · Held torch at night | 3.59 | 2.96 | −17.4% | 3.93 | 3.31 | 3.97 | 3.34 |
+| **Overworld** · River | 5.45 | 5.24 | −3.7% | 6.14 | 5.91 | 6.33 | 6.25 |
+| **Overworld** · Swamp surface | 7.36 | 6.97 | −5.2% | 8.15 | 7.88 | 8.46 | 8.06 |
+| **Overworld** · Underwater (day) | 5.60 | 4.50 | −19.7% | 6.23 | 4.95 | 6.35 | 5.03 |
+| **Overworld** · Underwater (night) | 5.73 | 4.51 | −21.4% | 6.23 | 4.91 | 6.37 | 5.06 |
+| **Overworld** · Underwater (swamp) | 5.61 | 4.49 | −19.9% | 6.25 | 4.96 | 6.34 | 5.06 |
+| **Overworld** · Underwater (storm) | 6.27 | 5.08 | −19.0% | 7.20 | 5.64 | 7.49 | 6.18 |
+| **Nether** · Nether Wastes | 5.19 | 3.18 | −38.8% | 5.41 | 3.43 | 5.60 | 3.64 |
+| **Nether** · Crimson Forest | 6.29 | 3.75 | −40.3% | 6.82 | 4.06 | 7.23 | 4.38 |
+| **Nether** · Warped Forest | 6.26 | 3.73 | −40.5% | 7.31 | 4.12 | 7.49 | 4.70 |
+| **Nether** · Soul Sand Valley | 5.21 | 3.19 | −38.6% | 5.47 | 3.46 | 5.53 | 3.53 |
+| **Nether** · Basalt Deltas | 5.09 | 3.10 | −39.0% | 5.80 | 3.42 | 5.92 | 4.15 |
+| **Nether** · Lava lake | 2.83 | 1.63 | −42.3% | 3.09 | 1.82 | 3.62 | 1.88 |
+| **Nether** · Lava fall | 3.00 | 1.76 | −41.3% | 3.32 | 1.99 | 3.38 | 2.06 |
+| **Nether** · Nether creatures | 3.87 | 2.57 | −33.5% | 4.88 | 2.93 | 5.14 | 4.37 |
+| **End** · Arena | 4.14 | 3.43 | −17.1% | 4.82 | 4.13 | 5.22 | 4.46 |
+| **End** · Arena during a flash | 4.11 | 3.47 | −15.7% | 5.07 | 4.28 | 5.24 | 4.73 |
+| **End** · Outer islands | 3.50 | 2.98 | −14.9% | 3.78 | 3.41 | 3.92 | 3.96 |
+| **End** · Bridge | 3.51 | 2.90 | −17.3% | 3.78 | 3.17 | 4.66 | 4.11 |
+| **End** · Horizon | 2.71 | 2.24 | −17.3% | 3.13 | 3.05 | 3.70 | 3.28 |
+| **End** · Void | 2.65 | 1.58 | −40.2% | 2.85 | 1.66 | 3.53 | 1.73 |
+| **End** · Water reflection | 6.57 | 5.74 | −12.7% | 6.89 | 5.98 | 7.37 | 6.17 |
+| **End** · Nearby entities | 3.21 | 3.02 | −5.9% | 3.44 | 3.23 | 4.14 | 4.08 |
+
+Round 1 (101 samples, forward order) followed the same range: **−34.0% to −40.9%** in the Nether, **−4.9% to −40.3%** in the End and **−22.7% to +1.1%** in the Overworld. In **Flat ground in sun**, median GPU time rose by about 0.03 ms (+1.1% in Round 1 and +1.4% in Round 2; P95 dropped in Round 2 while P99 rose in both) with the flat-terrain self-shadowing fix. In **Outer islands**, P99 ticked up by 0.03 ms (+0.8%) in Round 2 after falling 17.5% in Round 1.
+
+**Caveats.** These numbers come from synthetic OpenGL scenes and isolate shader GPU time; they do not predict in-game Minecraft FPS. A spot F3 reading in the Nether (Minecraft Java 26.4.1, Fabric, Iris 1.12.5, Sodium 0.9.4, ImmediatelyFast 1.18.0, GeForce GT 710, default **Medium** with no user overrides, 1360 × 697, 8-chunk view distance) showed **62 FPS**. An isolated F3 snapshot is only a point-in-time reference and does not replace controlled in-game frame-pacing measurements.
+
 ## The Nether in 1.2.0
 
 The five biomes have distinct colors. Fog shifts gradually between the amber of the wastes, the deep red of the Crimson Forest, the teal of the Warped Forest, the blue of the Soul Sand Valley and the violet gray of the deltas. Light is strongest at the horizon and fades toward the ceiling.

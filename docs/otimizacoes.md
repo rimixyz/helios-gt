@@ -12,6 +12,38 @@ no início. Mantenha o histórico mesmo se uma atualização posterior substitui
   Informe quais dados faltam. Evite atribuir a um único efeito o resultado de várias alterações.
 - **Decisão** — adotada, descartada ou inconclusiva. Explique o motivo e quando valeria repetir.
 
+## 1.2.0 · Validação consolidada pré-release nas três dimensões
+
+**Escopo.** Comparação direta da árvore final de shaders da 1.2.0 (`e5f042b1e5`, empacotada em
+`ffffdfc30cb5`) contra a última versão pública **1.1.2** (`3529916`, `a80b0c82cf14`) e a revisão
+**1.2.0 pré-Nether** (`8a6c035`, `544dedf6ab30`) em 30 cenas das três dimensões (14 no mundo normal,
+8 no Nether e 8 no End).
+
+**Condições.** GeForce GT 710, driver 456.71, perfil Médio, 1360 × 697, OpenGL sintético com câmera
+em movimento, cinco quadros de aquecimento e ordem intercalada. Duas rodadas completas:
+- Rodada 1: 101 amostras por versão e cena, ordem direta.
+- Rodada 2: 151 amostras por versão e cena, ordem invertida.
+
+**Resumo frente à 1.1.2 pública.**
+- **Nether (8 cenas):** mediana caiu de **34,0% a 40,9%** na rodada 1 e de **33,5% a 42,3%** na
+  rodada 2; P95 e P99 caíram nas 8 cenas em ambas as rodadas.
+- **End (8 cenas):** mediana caiu de **4,9% a 40,3%** na rodada 1 e de **5,9% a 40,2%** na rodada 2;
+  P95 caiu nas 8 cenas em ambas as rodadas. Em Ilhas externas, o P99 teve variação de +0,03 ms (+0,8%)
+  na rodada 2 após queda de 17,5% na rodada 1.
+- **Mundo normal (14 cenas):** mergulho caiu **19,0% a 22,7%**, tocha na mão caiu **17,4% a 18,0%**,
+  copa na chuva caiu **9,1%**, noite caiu **7,4% a 8,0%**, pântano caiu **5,0% a 5,2%** e rio caiu
+  **2,3% a 3,7%**. Dia, tempestade e sombra aos pés ficaram próximos de empate com leve queda.
+  Em **Piso ao sol**, a mediana subiu cerca de 0,03 ms (+1,1% na rodada 1 e +1,4% na rodada 2;
+  P95 caiu 3,4% na rodada 2 e P99 subiu nas duas) com a correção das sombras quadradas e listras.
+
+**Leitura pontual no jogo.** Em captura isolada do F3 no Nether (Minecraft Java 26.4.1, Fabric,
+Iris 1.12.5, Sodium 0.9.4, ImmediatelyFast 1.18.0, GT 710, Médio padrão sem alterações, 1360 × 697,
+8 chunks), o contador exibiu **62 FPS**. Essa leitura não substitui medições controladas de
+fluidez no jogo completo.
+
+**Decisão.** Aprovado para a release pública `v1.2.0` sem alterar os 253 arquivos de shader testados.
+Os dados completos das duas rodadas foram exportados para o CSV da release.
+
 ## 1.2.0 em desenvolvimento · Atmosfera e iluminação do Nether
 
 **Hipótese.** O fundo copiava a cena e consultava a profundidade depois do terreno até

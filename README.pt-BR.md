@@ -36,6 +36,51 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
 
+## Resumo da 1.2.0 frente à 1.1.2
+
+A 1.2.0 é a primeira versão pública após a 1.1.2 e reúne cinco etapas de desenvolvimento: a reformulação do Nether, a correção das sombras planas no mundo normal, o novo céu e iluminação do End e as mudanças de água e iluminação colorida iniciadas na 1.1.3 local. Os cinco perfis mantêm suas resoluções, distâncias de sombra e opções de compatibilidade.
+
+### Comparação consolidada nas três dimensões (GeForce GT 710)
+
+Tempo de GPU em milissegundos no perfil **Médio**, 1360 × 697, driver NVIDIA 456.71, câmera em movimento, cinco quadros de aquecimento e ordem intercalada entre os pacotes **1.1.2 pública** (`a80b0c82cf14`) e **1.2.0** (`ffffdfc30cb5`). A tabela mostra a segunda rodada com **151 amostras** por versão e cena em ordem invertida (menor é melhor).
+
+| Dimensão e cena | 1.1.2 mediana | 1.2.0 mediana | Variação | 1.1.2 P95 | 1.2.0 P95 | 1.1.2 P99 | 1.2.0 P99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Mundo normal** · Dia | 2,77 | 2,75 | −0,6% | 2,92 | 2,93 | 3,05 | 3,04 |
+| **Mundo normal** · Noite | 3,13 | 2,88 | −8,0% | 3,53 | 3,20 | 3,62 | 3,33 |
+| **Mundo normal** · Piso ao sol | 2,40 | 2,43 | +1,4% | 2,96 | 2,86 | 3,19 | 3,32 |
+| **Mundo normal** · Sombra aos pés | 2,15 | 2,15 | −0,2% | 2,52 | 2,33 | 2,71 | 2,55 |
+| **Mundo normal** · Mata densa | 4,11 | 4,04 | −1,8% | 4,45 | 4,36 | 4,51 | 4,49 |
+| **Mundo normal** · Copa na chuva | 5,71 | 5,19 | −9,1% | 6,04 | 5,55 | 6,14 | 5,62 |
+| **Mundo normal** · Tempestade | 3,75 | 3,72 | −0,9% | 4,05 | 4,00 | 4,18 | 4,08 |
+| **Mundo normal** · Tocha na mão à noite | 3,59 | 2,96 | −17,4% | 3,93 | 3,31 | 3,97 | 3,34 |
+| **Mundo normal** · Rio | 5,45 | 5,24 | −3,7% | 6,14 | 5,91 | 6,33 | 6,25 |
+| **Mundo normal** · Superfície de pântano | 7,36 | 6,97 | −5,2% | 8,15 | 7,88 | 8,46 | 8,06 |
+| **Mundo normal** · Mergulho de dia | 5,60 | 4,50 | −19,7% | 6,23 | 4,95 | 6,35 | 5,03 |
+| **Mundo normal** · Mergulho à noite | 5,73 | 4,51 | −21,4% | 6,23 | 4,91 | 6,37 | 5,06 |
+| **Mundo normal** · Mergulho em pântano | 5,61 | 4,49 | −19,9% | 6,25 | 4,96 | 6,34 | 5,06 |
+| **Mundo normal** · Mergulho em tempestade | 6,27 | 5,08 | −19,0% | 7,20 | 5,64 | 7,49 | 6,18 |
+| **Nether** · Desertos do Nether | 5,19 | 3,18 | −38,8% | 5,41 | 3,43 | 5,60 | 3,64 |
+| **Nether** · Floresta Carmesim | 6,29 | 3,75 | −40,3% | 6,82 | 4,06 | 7,23 | 4,38 |
+| **Nether** · Floresta Distorcida | 6,26 | 3,73 | −40,5% | 7,31 | 4,12 | 7,49 | 4,70 |
+| **Nether** · Vale das Almas | 5,21 | 3,19 | −38,6% | 5,47 | 3,46 | 5,53 | 3,53 |
+| **Nether** · Deltas de Basalto | 5,09 | 3,10 | −39,0% | 5,80 | 3,42 | 5,92 | 4,15 |
+| **Nether** · Lago de lava | 2,83 | 1,63 | −42,3% | 3,09 | 1,82 | 3,62 | 1,88 |
+| **Nether** · Cascata de lava | 3,00 | 1,76 | −41,3% | 3,32 | 1,99 | 3,38 | 2,06 |
+| **Nether** · Criaturas no Nether | 3,87 | 2,57 | −33,5% | 4,88 | 2,93 | 5,14 | 4,37 |
+| **End** · Arena | 4,14 | 3,43 | −17,1% | 4,82 | 4,13 | 5,22 | 4,46 |
+| **End** · Arena com clarão | 4,11 | 3,47 | −15,7% | 5,07 | 4,28 | 5,24 | 4,73 |
+| **End** · Ilhas externas | 3,50 | 2,98 | −14,9% | 3,78 | 3,41 | 3,92 | 3,96 |
+| **End** · Ponte | 3,51 | 2,90 | −17,3% | 3,78 | 3,17 | 4,66 | 4,11 |
+| **End** · Horizonte | 2,71 | 2,24 | −17,3% | 3,13 | 3,05 | 3,70 | 3,28 |
+| **End** · Vazio | 2,65 | 1,58 | −40,2% | 2,85 | 1,66 | 3,53 | 1,73 |
+| **End** · Reflexo na água | 6,57 | 5,74 | −12,7% | 6,89 | 5,98 | 7,37 | 6,17 |
+| **End** · Entidades próximas | 3,21 | 3,02 | −5,9% | 3,44 | 3,23 | 4,14 | 4,08 |
+
+Na primeira rodada (101 amostras, ordem direta), os resultados acompanharam a mesma faixa: **−34,0% a −40,9%** no Nether, **−4,9% a −40,3%** no End e **−22,7% a +1,1%** no mundo normal. Em **Piso ao sol**, a mediana subiu cerca de 0,03 ms (+1,1% na primeira rodada e +1,4% na segunda; o P95 caiu na segunda e o P99 subiu nas duas) com a correção das sombras quadradas e listras no terreno plano. Em **Ilhas externas**, o P99 teve um aumento pontual de 0,03 ms (+0,8%) na segunda rodada, após cair 17,5% na primeira.
+
+**Ressalvas.** Esses valores vêm de cenas sintéticas OpenGL e isolam o tempo de renderização do shader na GPU; eles não preveem o FPS do Minecraft. Em uma leitura pontual do F3 dentro do jogo no Nether (Minecraft Java 26.4.1, Fabric, Iris 1.12.5, Sodium 0.9.4, ImmediatelyFast 1.18.0, GeForce GT 710, perfil **Médio** padrão sem ajustes, 1360 × 697, distância de 8 chunks), o contador marcou **62 FPS**. Uma leitura isolada do F3 serve apenas como referência visual e não substitui medições controladas de fluidez no jogo.
+
 ## O Nether na 1.2.0
 
 As cinco regiões ganharam cores próprias. A névoa passa aos poucos do âmbar dos desertos ao vinho da Floresta Carmesim, ao verde-azulado da Floresta Distorcida, ao azul do Vale das Almas ou ao cinza-violeta dos deltas. A luz é mais intensa junto ao horizonte e diminui em direção ao teto.
