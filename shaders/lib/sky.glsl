@@ -110,9 +110,47 @@ void getCloudColors(SkyTime st, out vec3 cLit, out vec3 cDark) {
     cDark = mix(cDark, darkRain,   st.rainAmt * 0.96) * CLOUD_BRIGHTNESS;
 }
 
-vec3 getUnderwaterFogColor(SkyTime st, float nightVis) {
-    vec3 uwCol = mix(vec3(0.022, 0.145, 0.230), vec3(0.065, 0.310, 0.435), st.dayAmt);
-    return uwCol * (1.0 + 0.65 * nightVis);
+// Iris interpolates these factors once per frame across biome boundaries.
+// Zero is also a safe default in renderers without custom uniforms.
+uniform float heliosMarsh;
+uniform float heliosReef;
+uniform float heliosCold;
+
+// RGB is the scattered light at the horizon. A is optical density in
+// inverse blocks. Skylight is a depth cue for lakes at any elevation.
+vec4 waterMedium(SkyTime st, float sky, float nightVis) {
+    float skyAccess = saturate((sky - 0.02) * 1.18);
+    float storm = saturate(thunderStrength) * st.rainAmt;
+    float daylight = st.dayAmt * (1.0 - 0.38 * st.rainAmt - 0.31 * storm);
+    vec3 water = vec3(0.016, 0.125, 0.220)
+               + vec3( 0.050, -0.005, -0.172) * heliosMarsh
+               + vec3(-0.002,  0.106,  0.029) * heliosReef
+               + vec3( 0.004, -0.047, -0.016) * heliosCold;
+    vec3 moon = vec3(0.076, 0.114, 0.157) * NIGHT_BRIGHTNESS;
+    vec3 incident = moon * ((1.0 - st.dayAmt) * (1.0 - 0.50 * st.rainAmt)) + daylight;
+    vec3 cave = vec3(0.0010, 0.0025, 0.0042) * (CAVE_BRIGHTNESS / 0.08);
+    vec3 scatter = mix(cave, water * incident, skyAccess * (0.48 + 0.52 * skyAccess));
+    scatter += (water * 0.80 + vec3(0.030, 0.060, 0.075)) * nightVis;
+    float density = (0.044 + 0.050 * heliosMarsh - 0.013 * heliosReef + 0.005 * heliosCold);
+    density *= (1.34 - 0.34 * skyAccess + skyAccess * (0.17 * st.rainAmt + 0.14 * storm));
+    return vec4(scatter, density * (1.0 - 0.59 * nightVis) / WATER_CLARITY);
+}
+
+vec3 waterHaze(vec3 scatter, float vertical) {
+    return scatter * (1.0 + 0.58 * vertical + 0.52 * max(vertical, 0.0));
+}
+
+// Premultiplied haze and transmission. A short clear range keeps fish
+// and torch-lit surfaces readable, with a gradual fade in deep water.
+vec4 submergedLayer(vec4 medium, float dist, float vertical, float darkEffect) {
+    float range = max(dist - 1.15, 0.0) * medium.a;
+    float trans = exp2(-range * (1.0 + 0.26 * range));
+    vec4 result = vec4(waterHaze(medium.rgb, vertical) * (1.0 - trans), trans);
+    if (darkEffect > 0.001) {
+        float mask = saturate(smoothstep(2.0, 12.0, dist) * darkEffect);
+        result = mix(result, vec4(0.004, 0.004, 0.008, 0.0), mask);
+    }
+    return result;
 }
 
 // Fast 2D stars projected onto upper hemisphere
@@ -448,15 +486,7 @@ vec4 overworldFogLayer(
     }
 
     if (eyeInWater == 1) {
-        float eyeSky = smoothstep(0.02, 0.35, eyeSkySmooth);
-        vec3 caveUw = vec3(0.005, 0.012, 0.020) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.18, 0.32, 0.42) * nightVis;
-        vec3 uwCol = mix(caveUw, getUnderwaterFogColor(st, nightVis), eyeSky);
-        float uwFog = 1.0 - exp(-dist * 0.062);
-        vec4 res = vec4(uwCol * uwFog, 1.0 - uwFog);
-        if (darkEffect > 0.001) {
-            res = mix(res, vec4(0.004, 0.004, 0.008, 0.0), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
-        }
-        return res;
+        return submergedLayer(waterMedium(st, eyeSkySmooth, nightVis), dist, worldDir.y, darkEffect);
     }
     if (eyeInWater == 2) {
         float lavaFog = 1.0 - exp(-dist * 0.85);

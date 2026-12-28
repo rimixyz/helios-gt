@@ -83,15 +83,17 @@ layout(location = 0) out vec4 fragColor;
 void main() {
     vec3 wNorm = safeNormalize(worldNormal, vec3(0.0, 1.0, 0.0));
     float distSq   = dot(playerPos, playerPos);
-    float invDist  = (distSq > 1e-8) ? inversesqrt(distSq) : 1.0;
+    float invDist  = inversesqrt(max(distSq, 1e-8));
     float dist     = distSq * invDist;
-    vec3  worldDir = (distSq > 1e-8) ? (playerPos * invDist) : vec3(0.0, 0.0, -1.0);
+    vec3  worldDir = playerPos * invDist;
 
     // --- Realistic Water (matId == 10001) ---
     if (matId == 10001) {
         #ifdef DIM_OVERWORLD
-            // Start the depth read before computing independent waves and shadows.
-            float floorDepth = texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).r;
+            // The underside never needs floor depth or screen-space reflections.
+            float floorDepth = 1.0;
+            if (isEyeInWater != 1)
+                floorDepth = texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).r;
             float waveBoost = 1.0 + vSkyParams.w * 0.42;
         #else
             float waveBoost = 1.0;
@@ -99,11 +101,6 @@ void main() {
         vec3 worldPos   = playerPos + cameraPosition;
         vec3 waterNormW = computeWaterNormalWorld(wNorm, worldPos, distSq, frameTimeCounter, waveBoost);
         vec3 waterNormV = safeNormalize(mat3(gbufferModelView) * waterNormW, vec3(0.0, 1.0, 0.0));
-
-        if (isEyeInWater == 1 && dot(waterNormW, -worldDir) < 0.0) {
-            waterNormW = -waterNormW;
-            waterNormV = -waterNormV;
-        }
 
         #ifdef DIM_OVERWORLD
             SkyTime st;
@@ -115,6 +112,31 @@ void main() {
             st.nightAmt  = 1.0 - smoothstep(-0.18, 0.06, st.sunHeight);
             st.sunsetAmt = vSkyParams.z;
             st.rainAmt   = vSkyParams.w;
+
+            if (isEyeInWater == 1) {
+                // A clearer window overhead and internal reflection toward the horizon.
+                float mu = abs(dot(waterNormW, worldDir));
+                float window = smoothstep(0.53, 0.75, mu);
+                float trans = exp2(-dist * vertColor.a);
+                float overhead = saturate(worldDir.y);
+                float sky = smoothstep(0.08, 0.80, lmCoord.y);
+                float sun = saturate(dot(worldDir, st.sunDir));
+                float gleam = sqr(sqr(sqr(sqr(sun)))) * sky * st.dayAmt * (1.0 - st.rainAmt);
+                #ifdef HELIOS_FAST_WATER
+                vec3 lamp = vWaterLight;
+                #else
+                vec3 lamp = computeArtificialLight(lmCoord.x, playerPos, waterNormW, heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+                #endif
+                vec3 haze = waterHaze(vertColor.rgb, worldDir.y);
+                float rim = 0.58 + sky * (0.36 + overhead * 0.34);
+                vec3 surface = vertColor.rgb * (rim + window * (1.25 + 2.5 * gleam));
+                surface += lamp * (0.12 * (1.0 - 0.7 * window));
+                vec3 color = mix(haze, surface, trans);
+                float dark = max(blindness, darknessFactor);
+                if (dark > 0.001) color = mix(color, vec3(0.004, 0.004, 0.008), dark);
+                fragColor = vec4(color, mix(0.89, 0.24, window));
+                return;
+            }
 
             float shadowVis = 1.0;
             #ifdef ENABLE_SHADOWS
@@ -136,14 +158,15 @@ void main() {
             // Both points lie on this pixel's camera ray. Reconstruct the floor
             // with one Z ratio and reuse it for the caustic projection.
             float floorZ = screenDepthToViewZ(floorDepth, gbufferProjectionInverse);
+            #ifdef HELIOS_FAST_WATER
+            float waterDepth = hitsSky ? 3.2 : max(abs(floorZ) * gl_FragCoord.w - 1.0, 0.0) * dist;
+            #else
             float floorRatio = abs(floorZ) / max(abs(viewPos.z), 0.05);
-            float waterDepth = isEyeInWater == 1 ? 0.0 :
-                (hitsSky ? 3.2 : max((floorRatio - 1.0) * length(viewPos), 0.0));
-
-            vec3 biomeLinear = toLinear(vertColor.rgb);
-            vec3 shallowCol  = mix(vec3(0.045, 0.27, 0.36), biomeLinear * vec3(0.24, 0.50, 0.56), 0.35);
-            vec3 deepCol     = vec3(0.012, 0.058, 0.145);
-            float depthMix   = (isEyeInWater == 1) ? 0.04 : (1.0 - exp(-waterDepth * (0.28 / WATER_CLARITY)));
+            float waterDepth = hitsSky ? 3.2 : max((floorRatio - 1.0) * length(viewPos), 0.0);
+            #endif
+            vec3 shallowCol = vertColor.rgb;
+            vec3 deepCol = shallowCol * vec3(0.38, 0.28, 0.37);
+            float depthMix = 1.0 - exp(-waterDepth * vertColor.a);
 
             float waterSky   = smoothstep(0.05, 0.45, lmCoord.y);
             vec3 caveWaterAmb = vec3(0.012, 0.015, 0.022) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.45, 0.50, 0.58) * nightVision;
@@ -189,45 +212,38 @@ void main() {
             #endif
 
             vec3 reflCol;
-            if (isEyeInWater == 1) {
-                // Underwater Snell's Window: crystal-clear looking straight up, total internal reflection at grazing angles!
-                float tir = 1.0 - smoothstep(0.22, 0.68, NdotV);
-                fresnel = max(fresnel * 0.40, tir * 0.88);
-                reflCol = mix(caveWaterAmb + artLight * 0.3, getUnderwaterFogColor(st, nightVision) * 0.85, skyVis);
+            vec3 caveRefl = ambLight + artLight * 0.45;
+            if (ssr.a > 0.96) {
+                reflCol = ssr.rgb;
+            } else if (skyVis < 0.05) {
+                reflCol = mix(caveRefl, ssr.rgb, ssr.a * 0.92);
             } else {
-                vec3 caveRefl = ambLight + artLight * 0.45;
-                if (ssr.a > 0.96) {
-                    reflCol = ssr.rgb;
-                } else if (skyVis < 0.05) {
-                    reflCol = mix(caveRefl, ssr.rgb, ssr.a * 0.92);
-                } else {
-                    vec3 reflDirW = reflect(worldDir, waterNormW);
-                    #ifdef HELIOS_FAST_WATER
-                    // A normalized reflection stays unit length. Project the
-                    // broad cloud field only where Fresnel makes it visible.
-                    float up = saturate(reflDirW.y);
-                    vec3 skyRefl = mix(vZenithCol, vHorizonCol, pow3(1.0 - up));
-                    float sc = saturate(dot(reflDirW, vSunDir));
-                    float s4 = sqr(sqr(sc));
-                    skyRefl += (0.13 * s4 + 0.47 * sqr(sqr(s4))) * vWaterTint * st.dayAmt;
-                    #if CLOUD_STYLE == 1
-                    if (fresnel > 0.10 && st.dayAmt > 0.01) {
-                        vec2 p = cloudPlane(reflDirW, cameraPosition, frameTimeCounter);
-                        float shape = filteredNoise(p);
-                        float density = cloudDensity(shape * 0.68 + 0.16, st.rainAmt);
-                        vec3 cloud = mix(vCloudDark, vCloudLit, 0.43 + shape * 0.44);
-                        float weight = smoothstep(0.10, 0.24, fresnel) * smoothstep(0.015, 0.21, up);
-                        skyRefl = mix(skyRefl, cloud, density * weight * (0.76 + st.rainAmt * 0.16) * st.dayAmt);
-                    }
-                    #endif
-                    #else
-                    vec3 skyDir = safeNormalize(vec3(reflDirW.x, max(reflDirW.y, 0.015), reflDirW.z), vec3(0.0, 1.0, 0.0));
-                    bool needClouds = (fresnel * (1.0 - ssr.a) > 0.12) && (st.nightAmt < 0.85);
-                    vec3 skyRefl = computeOverworldSky(skyDir, st, vZenithCol, vHorizonCol, vCloudLit, vCloudDark, cameraPosition, frameTimeCounter, false, needClouds);
-                    #endif
-                    reflCol = mix(caveRefl, skyRefl, skyVis);
-                    reflCol = mix(reflCol, ssr.rgb, ssr.a * 0.92);
+                vec3 reflDirW = reflect(worldDir, waterNormW);
+                #ifdef HELIOS_FAST_WATER
+                // A normalized reflection stays unit length. Project the
+                // broad cloud field only where Fresnel makes it visible.
+                float up = saturate(reflDirW.y);
+                vec3 skyRefl = mix(vZenithCol, vHorizonCol, pow3(1.0 - up));
+                float sc = saturate(dot(reflDirW, vSunDir));
+                float s4 = sqr(sqr(sc));
+                skyRefl += (0.13 * s4 + 0.47 * sqr(sqr(s4))) * vWaterTint * st.dayAmt;
+                #if CLOUD_STYLE == 1
+                if (fresnel > 0.10 && st.dayAmt > 0.01) {
+                    vec2 p = cloudPlane(reflDirW, cameraPosition, frameTimeCounter);
+                    float shape = filteredNoise(p);
+                    float density = cloudDensity(shape * 0.68 + 0.16, st.rainAmt);
+                    vec3 cloud = mix(vCloudDark, vCloudLit, 0.43 + shape * 0.44);
+                    float weight = smoothstep(0.10, 0.24, fresnel) * smoothstep(0.015, 0.21, up);
+                    skyRefl = mix(skyRefl, cloud, density * weight * (0.76 + st.rainAmt * 0.16) * st.dayAmt);
                 }
+                #endif
+                #else
+                vec3 skyDir = safeNormalize(vec3(reflDirW.x, max(reflDirW.y, 0.015), reflDirW.z), vec3(0.0, 1.0, 0.0));
+                bool needClouds = (fresnel * (1.0 - ssr.a) > 0.12) && (st.nightAmt < 0.85);
+                vec3 skyRefl = computeOverworldSky(skyDir, st, vZenithCol, vHorizonCol, vCloudLit, vCloudDark, cameraPosition, frameTimeCounter, false, needClouds);
+                #endif
+                reflCol = mix(caveRefl, skyRefl, skyVis);
+                reflCol = mix(reflCol, ssr.rgb, ssr.a * 0.92);
             }
 
             // Only scale the reflected scene above water. Keep underwater

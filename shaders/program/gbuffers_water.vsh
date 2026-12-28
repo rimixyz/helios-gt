@@ -36,6 +36,9 @@ flat out vec3 vWaterTint;
 in vec4 mc_Entity;
 
 uniform float rainStrength;
+uniform int isEyeInWater;
+uniform float nightVision;
+uniform ivec2 eyeBrightnessSmooth;
 uniform vec3 sunPosition;
 uniform vec3 moonPosition;
 uniform vec3 shadowLightPosition;
@@ -80,6 +83,23 @@ void main() {
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
+        // Water needs no atlas color. Carry its absorption and scattering
+        // through the original color interpolator, leaving glass untouched.
+        if (matId == 10001) {
+            if (isEyeInWater == 1) {
+                vertColor = waterMedium(st, float(eyeBrightnessSmooth.y) / 240.0, nightVision);
+            } else {
+                vec3 tileTint = gl_Color.rgb;
+                // Bright turquoise also has a high green channel.
+                float marsh = smoothstep(-0.15, 0.025, tileTint.g - tileTint.b)
+                            * (1.0 - smoothstep(0.53, 0.80, tileTint.g));
+                float reef = smoothstep(0.48, 0.84, tileTint.g) * (1.0 - marsh);
+                vec3 body = mix(vec3(0.045, 0.27, 0.36), toLinear(tileTint) * vec3(0.24, 0.50, 0.56), 0.35);
+                body = mix(body, vec3(0.124, 0.225, 0.076), marsh);
+                body += vec3(-0.018, 0.065, -0.010) * reef;
+                vertColor = vec4(body, (0.28 / WATER_CLARITY) * (1.0 + 0.80 * marsh - 0.27 * reef));
+            }
+        }
         #if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_FAST_WATER)
         vLampTint = lmCoord.x > 0.05 ? nearbyTint(playerPos, cameraPosition) : fireTint;
         #endif

@@ -27,10 +27,7 @@ uniform float nightVision;
 uniform float far;
 uniform float blindness;
 uniform float darknessFactor;
-uniform int isEyeInWater;
-#ifdef HELIOS_VERTEX_FOG
 uniform ivec2 eyeBrightnessSmooth;
-#endif
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 #endif
@@ -38,6 +35,7 @@ uniform int heldBlockLightValue2;
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
 
+uniform int isEyeInWater;
 uniform float frameTimeCounter;
 uniform float rainStrength;
 uniform float wetness;
@@ -76,10 +74,31 @@ flat out float vFogStartSq;
 #elif defined(DIM_OVERWORLD)
 flat out vec3 vSunDir;
 flat out vec3 vLightDir;
-flat out vec3 vDirectCol;
+out vec3 vDirectCol;
 flat out vec3 vZenithCol;
 flat out vec3 vHorizonCol;
 flat out vec4 vSkyParams; // x=sunHeight, y=dayAmt, z=sunsetAmt, w=rainAmt
+#endif
+
+#ifdef DIM_OVERWORLD
+// The ripple only modulates direct light. Keep emissive blocks and torch
+// colors independent of the moving sun pattern. No additional noise reads.
+vec3 submergedSun(vec3 p, float sky, vec3 normal, SkyTime st) {
+    vec3 tint = vec3(0.50, 0.87, 1.04) + heliosMarsh * vec3(0.33, 0.08, -0.41);
+    #ifdef WATER_WAVES
+    float access = max(normal.y, 0.0) * sky * st.dayAmt * (1.0 - st.rainAmt);
+    access *= saturate(-p.y) * (1.0 - 0.65 * heliosMarsh);
+    if (access > 0.015) {
+        vec2 uv = p.xz + cameraPosition.xz - st.sunDir.xz * (p.y + cameraPosition.y);
+        float t = frameTimeCounter;
+        float a = sin(dot(uv, vec2(1.22, 0.65)) + t * 1.14);
+        float b = sin(dot(uv, vec2(-0.72, 1.38)) - t * 0.87);
+        float crest = saturate(1.0 - abs(a + b));
+        tint *= 1.0 + (crest * crest - 0.25) * (0.63 * WATER_WAVE_STRENGTH) * access;
+    }
+    #endif
+    return tint;
+}
 #endif
 
 void main() {
@@ -218,6 +237,7 @@ void main() {
                                    worldNormal, vLightDir, ndl, foliage);
         #endif
         float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);
+        if (isEyeInWater == 1) direct *= submergedSun(pPos, lmCoord.y, worldNormal, st);
         vSunFlux = direct *
             (diffuse * directAO * damp * smoothstep(0.14, 0.63, lmCoord.y));
         #ifdef TERRAIN_SOLID
@@ -225,6 +245,13 @@ void main() {
         // ambient light, leaving one multiply-add per pixel on solid blocks.
         vAmbient += vSunFlux * (1.0 - SHADOW_STRENGTH);
         vSunFlux *= SHADOW_STRENGTH;
+        if (isEyeInWater == 1) {
+            vec4 medium = waterMedium(st, float(eyeBrightnessSmooth.y) / 240.0, nightVision);
+            // Underwater the solid pass reuses the air horizon and sunset
+            // channels for scatter and density, after computing illumination.
+            vHorizonCol = medium.rgb;
+            vSunTime.x = medium.a;
+        }
         #endif
         #else
         #ifdef HELIOS_LAMP_FIELD
@@ -233,6 +260,7 @@ void main() {
         vSunDir     = st.sunDir;
         vLightDir   = st.lightDir;
         vDirectCol  = getSunLightColor(st) + getMoonLightColor(st);
+        if (isEyeInWater == 1) vDirectCol *= submergedSun(pPos, lmCoord.y, worldNormal, st);
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);

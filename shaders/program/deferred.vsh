@@ -12,8 +12,10 @@ uniform vec3 shadowLightPosition;
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjectionInverse;
 
-#ifdef HELIOS_SKY_FIRST
+uniform int isEyeInWater;
+uniform float nightVision;
 uniform ivec2 eyeBrightnessSmooth;
+#ifdef HELIOS_SKY_FIRST
 uniform float frameTimeCounter;
 uniform vec3 cameraPosition;
 flat out vec3 vSunDisc;
@@ -85,6 +87,9 @@ void main() {
         #endif
         vUnderground = 1.0 - smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
         #endif
+        // Haze replaces the horizon when the camera is submerged.
+        if (isEyeInWater == 1)
+            vHorizonCol = waterMedium(st, float(eyeBrightnessSmooth.y) / 240.0, nightVision).rgb;
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
     #endif
 

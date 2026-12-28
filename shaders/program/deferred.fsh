@@ -161,9 +161,11 @@ void main() {
         st.rainAmt   = vSkyParams.w;
 
         if (isEyeInWater == 1) {
-            float eyeSky = smoothstep(0.02, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
-            vec3 caveUw = vec3(0.005, 0.012, 0.020) * (CAVE_BRIGHTNESS / 0.08) + vec3(0.18, 0.32, 0.42) * nightVision;
-            sky = mix(caveUw, getUnderwaterFogColor(st, nightVision), eyeSky);
+            sky = waterHaze(vHorizonCol, worldDir.y);
+            // Light through the surface dies away under cloud cover.
+            float sun = saturate(dot(st.sunDir, worldDir));
+            float halo = sqr(sqr(sqr(sun))) * st.dayAmt * (1.0 - st.rainAmt);
+            sky += vHorizonCol * halo * (1.85 * saturate(3.0 * worldDir.y));
         } else if (isEyeInWater == 2) {
             sky = vec3(1.1, 0.26, 0.04);
         } else if (isEyeInWater == 3) {

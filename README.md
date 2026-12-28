@@ -36,6 +36,14 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
 
+## Water in 1.1.3
+
+Water follows the local block tint from above. Underwater, the color shifts gradually between murky green swamps and mangroves, turquoise warm oceans and cooler blue water. Rain and thunderstorms soften the light. The pack uses the amount of skylight reaching the camera to estimate depth, so overhangs and flooded caves darken the water too.
+
+- **Clarity** controls how far you can see both above and below the surface. Night vision extends that range.
+- **Waves** animates the surface and the sunlight on the bottom when you dive. **Caustics** controls the extra projection seen from above.
+- Looking up reveals a brighter window toward the surface. Low and Medium reuse the existing terrain and water passes for this effect. The light patterns can look softer on large faces.
+
 ## Lighting in 1.1.3
 
 Torches and lanterns now have an amber core and cast warmer light. The default **Torch warmth** setting approximates a 2,000 K flame. To soften it without changing daylight, try **75%** under **Lighting**.

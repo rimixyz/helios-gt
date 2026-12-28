@@ -36,6 +36,14 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
 
+## Água na 1.1.3
+
+Vista de cima, a água acompanha a cor local de cada bloco. No mergulho, a cor muda suavemente entre o verde turvo de pântanos e manguezais, o turquesa dos oceanos quentes e o azul das águas frias. Chuva e tempestades suavizam a luz. A quantidade de luz do céu que chega à câmera serve como estimativa de profundidade. Assim, a água escurece também sob rochas e em cavernas alagadas.
+
+- **Transparência** controla a visibilidade de fora e de dentro da água. A poção de visão noturna aumenta o alcance durante o mergulho.
+- **Ondas** anima a superfície e os desenhos da luz solar no fundo durante o mergulho. **Luz no fundo** controla a projeção extra vista de cima.
+- Ao olhar para cima, você vê uma abertura mais clara na superfície. Os perfis Baixo e Médio aproveitam os cálculos de terreno e água já existentes. Os desenhos de luz podem ficar mais suaves em faces grandes.
+
 ## Iluminação na 1.1.3
 
 Tochas e lanternas ganharam um centro âmbar e uma luz mais quente. O padrão de **Calor das tochas** simula uma chama próxima de 2.000 K. Para suavizar o efeito sem alterar a luz do dia, experimente **75%** no menu **Iluminação**.

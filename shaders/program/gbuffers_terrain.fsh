@@ -73,7 +73,7 @@ uniform float rainStrength;
 #elif defined(DIM_OVERWORLD)
 flat in vec3 vSunDir;
 flat in vec3 vLightDir;
-flat in vec3 vDirectCol;
+in vec3 vDirectCol;
 flat in vec3 vZenithCol;
 flat in vec3 vHorizonCol;
 flat in vec4 vSkyParams;
@@ -189,6 +189,9 @@ void main() {
                     lit = mix(lit, vec3(0.004, 0.005, 0.008) * (CAVE_BRIGHTNESS / 0.08), amount);
                 } else if (vFogStartSq >= 0.0) {
                     vec4 layer = airFogLayer(playerPos, dist, worldDir, st, vHorizonCol, far, eyeSky);
+                    lit = lit * layer.a + layer.rgb;
+                } else if (isEyeInWater == 1) {
+                    vec4 layer = submergedLayer(vec4(vHorizonCol, vSunTime.x), dist, worldDir.y, max(blindness, darknessFactor));
                     lit = lit * layer.a + layer.rgb;
                 } else {
                     lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);

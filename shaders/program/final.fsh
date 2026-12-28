@@ -24,7 +24,6 @@ uniform sampler2D colortex0;
 #if defined(BLOOM_GLOW) || (defined(DIM_OVERWORLD) && defined(GODRAYS))
 uniform sampler2D colortex5;
 #endif
-uniform int isEyeInWater;
 
 in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
@@ -37,9 +36,6 @@ void main() {
     if (!(hdr.r + hdr.g + hdr.b < 200000.0)) hdr = vec3(0.0);
     #if defined(BLOOM_GLOW) || (defined(DIM_OVERWORLD) && defined(GODRAYS))
         hdr += texture(colortex5, texCoord).rgb;
-    #endif
-    #ifdef DIM_OVERWORLD
-        if (isEyeInWater == 1) hdr *= vec3(0.76, 0.96, 1.08);
     #endif
 
     // White balance in linear light. Neutral compiles out completely.
