@@ -1,5 +1,8 @@
 # Helios GT · Guia para agentes
 
+> **O Helios GT existe para provar que gráficos bonitos também pertencem a quem possui hardware
+> modesto. Cada milissegundo importa. Cada detalhe visual também.**
+
 O Helios GT é um pacote de shaders para Minecraft Java com Iris e Sodium. Queremos sombras nítidas,
 luz natural e água convincente com quadros estáveis em hardware modesto. A referência de
 desenvolvimento é a **GeForce GT 710 no perfil Médio**. O desempenho vem primeiro.
@@ -23,6 +26,31 @@ efeitos para obter um resultado melhor. Não transfira custos para outro perfil 
 recursos silenciosamente. Em uma reformulação visual, delimite o que deve mudar e preserve o
 restante. Uma edição só de documentação dispensa medições de GPU.
 
+### Metas da GT 710 no Médio
+
+O objetivo mínimo é **45 FPS** e o ideal é **60 FPS**, cerca de 22,2 ms e 16,7 ms por quadro
+do jogo inteiro, respectivamente. São metas de projeto. O resultado varia conforme a cena.
+Preserve resultados superiores já alcançados. Uma queda reproduzível de 70 para 60 FPS continua
+sendo uma regressão, mesmo atingindo a meta ideal.
+
+## Identidade visual
+
+Use estas referências ao comparar a imagem antes e depois. Elas também orientam ajustes de cor,
+contraste, exposição e névoa compartilhados entre ambientes.
+
+| Ambiente | O que preservar ou buscar |
+| --- | --- |
+| Dia | Luz natural e cores vivas. Evite saturação excessiva na vegetação e perda de detalhe nas áreas claras. |
+| Noite | Escuridão com atmosfera e silhuetas legíveis. Preserve os detalhes perto de fontes de luz. |
+| Tochas | Luz âmbar próxima de 2.000 K, com chama mais clara e cabo escuro. Respeite a cor própria de cada fonte. |
+| Chuva | Céu fechado, frio e dramático, luz difusa e transição gradual durante tempestades. |
+| Água | Transparência natural, cor e visibilidade por bioma. Confira a superfície e o mergulho de dia e à noite. |
+| End · direção planejada | Céu sombrio, cósmico, misterioso e bonito. Nebulosas discretas e clarões localizados devem preservar a leitura das ilhas, pontes e silhuetas. |
+
+**Originalidade.** Outros shaders podem inspirar a direção artística. Desenvolva soluções próprias.
+Antes de incorporar material de terceiros, verifique a origem e a permissão de uso e distribuição.
+Registre a procedência, a licença e os créditos exigidos. Se houver dúvida, deixe o material de fora.
+
 ## Onde trabalhar
 
 | Caminho relativo à raiz | Responsabilidade |
@@ -37,6 +65,8 @@ restante. Uma edição só de documentação dispensa medições de GPU.
 | [pt_BR.lang](shaders/lang/pt_BR.lang) e [en_US.lang](shaders/lang/en_US.lang) | Nomes, valores e ajuda dos controles no Iris. |
 | [test_settings.py](tests/test_settings.py) e [test_lighting.py](tests/test_lighting.py) | Verificam perfis, menu, traduções, materiais e limites da grade de luz. |
 | [README.pt-BR.md](README.pt-BR.md) e [README.md](README.md) | Instalação, perfis, ajustes, histórico de versões e medições em português e inglês. |
+| [Histórico de otimizações](docs/otimizacoes.md) | Hipóteses, resultados, decisões e tentativas descartadas. |
+| [check_release.py](tools/check_release.py) | Auditoria local do ZIP. Os casos de teste ficam em [test_release.py](tests/test_release.py). |
 | [LICENSE](LICENSE) | Licença MIT e crédito público a `rimixyz`. |
 
 As entradas de dimensão definem macros e incluem a implementação compartilhada. Por exemplo,
@@ -60,6 +90,11 @@ O Nether e o End usam `deferred`. Ao ajustar uma dimensão, confira quais outras
 - Meça onde a GPU gasta tempo. Procure primeiro cálculos repetidos por pixel, leituras de textura
   redundantes e trabalho cujo resultado é descartado. Reutilize valores por quadro ou vértice
   quando a interpolação preservar a imagem. Justifique com medições cada novo buffer, etapa ou leitura.
+- **Efeito desligado, custo zero sempre que possível.** Use `#ifdef` e `#if` para eliminar cálculos e
+  leituras na compilação. Desative passes exclusivos em `shaders.properties` e evite alocar buffers
+  ociosos quando o Iris permitir. Preserve recursos compartilhados enquanto houver consumidores.
+  Confira o código pré-processado e meça o efeito desligado contra a versão sem ele. Se restar custo,
+  documente a causa e o impacto. Multiplicar o resultado por zero não comprova economia.
 - Preserve a ordem `LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH` e `ULTRA`. O Médio corresponde aos padrões
   de `settings.glsl`, com sombras de 512 × 512, alcance de 32 blocos e sombra do jogador.
   Trocar de perfil deve preservar ajustes pessoais como exposição, temperatura, calor das tochas
@@ -81,24 +116,29 @@ git diff --check
 git diff --cached --check
 ```
 
-Os testes verificam o menu e os dados de iluminação. Para mudanças de renderização, compile e vincule os
-programas afetados nos cinco perfis e nas dimensões que os utilizam. Confira a carga no Iris,
-incluindo a alternativa sem recursos opcionais quando relevante. Registre o que foi executado e o
-que ainda depende do jogo ou da placa de referência.
+Os testes verificam o menu, os dados de iluminação e a auditoria do pacote. Para mudanças de
+renderização, compile e vincule os programas afetados nos cinco perfis e nas dimensões que os
+utilizam. Confira a carga no Iris, incluindo a alternativa sem recursos opcionais quando relevante.
+Registre o que foi executado e o que ainda depende do jogo ou da placa de referência.
 
 ### Comparação antes e depois
 
-1. **Fixe a referência.** Identifique o código ou ZIP anterior e o candidato por versão e revisão
-   ou hash. Dois ZIPs podem ter o mesmo nome. Use a mesma GPU, driver, versão do jogo, Iris,
+1. **Compare com duas referências.** Use a revisão imediatamente anterior para isolar a alteração e
+   a última versão pública para detectar perdas acumuladas. Se coincidirem, basta uma comparação.
+   Identifique cada referência e o candidato por versão e revisão ou hash, inclusive quando os ZIPs
+   tiverem o mesmo nome. Use a mesma GPU, driver, versão do jogo, Iris,
    Sodium, mods, resolução, perfil, ajustes manuais, distância de renderização, VSync e limite de FPS.
    Se o limitador esconder a diferença, registre a limitação.
 2. **Repita o percurso.** Aqueça o jogo e carregue os chunks. Reproduza posição, movimento,
    horário e clima. Alterne a ordem entre as versões e faça várias rodadas. Comece pelo Médio na
-   GT 710 e inclua os demais perfis afetados. Teste a cena que motivou a mudança e cenas de controle.
-3. **Meça a fluidez por cena.** Registre FPS no jogo, mediana e P95 do tempo de quadro em ms,
-   número de amostras e variação entre rodadas. Um P95 de 25 ms significa que pelo menos 95% dos
-   quadros levaram até 25 ms. Quanto menor, melhor. Repita a referência para estimar a oscilação normal.
-   Trate diferenças dentro dessa faixa como empate quando as rodadas forem consistentes.
+   GT 710 e inclua os demais perfis afetados. Teste a cena alterada e cenas de controle. Caminhe,
+   gire a câmera, entre e saia da água e observe o início e o fim da chuva quando aplicável.
+3. **Meça a fluidez por cena.** Registre FPS no jogo, mediana, P95 e P99 do tempo de quadro em ms,
+   número de amostras e variação entre rodadas. Um P99 de 25 ms indica que pelo menos 99% dos quadros
+   levaram até 25 ms. Quanto menor o tempo, melhor. Investigue picos e microtravamentos mesmo com
+   FPS médio estável. Registre `1% low` e `0,1% low` quando houver quadros suficientes para representar
+   esses grupos e informe o método da ferramenta. Repita cada referência para medir a oscilação normal.
+   Só registre empate se as diferenças ficarem nessa faixa em rodadas consistentes contra ambas.
 4. **Confira a imagem.** Compare capturas com a mesma câmera e observe a cena em movimento.
    Em otimizações puras, procure diferenças pixel a pixel em quadros determinísticos. Investigue
    cintilação, sombras aparecendo, recortes, perda de detalhe, mudanças de cor e clarões inesperados.
@@ -110,6 +150,13 @@ Escolha cenas conforme o alcance da alteração. Para sombras, use mata densa e 
 Para luzes, compare tochas na mão e na parede de dia e à noite. Para água e céu, passe por rio,
 pântano, mergulho, chuva e tempestade. Em código compartilhado, confira também o Nether e o End,
 inclusive o horizonte, o vazio e os clarões. Preserve a leitura das ilhas e das silhuetas no escuro.
+
+### Memória dos experimentos
+
+Consulte o [histórico de otimizações](docs/otimizacoes.md) antes de tentar uma técnica. Registre
+também resultados neutros, regressões, tentativas descartadas e evidências inconclusivas. Siga o
+modelo do arquivo e explique o que justificaria repetir a experiência. Guarde somente informações
+técnicas revisadas e métricas agregadas. Mantenha capturas e medições brutas fora do Git.
 
 ## Histórico de mudanças em português e inglês
 
@@ -157,6 +204,13 @@ Não avance o número a cada edição nem reescreva tags publicadas. Antes de la
 versão nos títulos e instruções dos dois READMEs, nos cabeçalhos de `shaders.properties` e dos
 dois `.lang`, na tag `vX.Y.Z`, nas notas bilíngues e no arquivo `Helios.GT.vX.Y.Z.zip`.
 
+## Decisões reservadas ao mantenedor
+
+Somente com autorização explícita de `rimixyz` para a ação em questão é permitido publicar uma
+atualização, remover funcionalidades, alterar a licença ou a autoria, mudar a identidade visual
+ou reduzir a qualidade de um perfil. A autorização para desenvolver ou testar uma ideia não
+inclui sua publicação. Registre separadamente qualquer redução de qualidade solicitada.
+
 ## Privacidade, autoria e distribuição
 
 - **Identidade pública.** Use apenas `rimixyz` para identificar o mantenedor. Confira autor e
@@ -185,6 +239,22 @@ dois `.lang`, na tag `vX.Y.Z`, nas notas bilíngues e no arquivo `Helios.GT.vX.Y
 - **Publicação.** Faça push, envie arquivos a terceiros ou publique uma release somente com
   autorização explícita. Revise o conteúdo que ficará público, incluindo os commits enviados,
   o texto nos dois idiomas e o ZIP final.
+
+### Auditoria antes de cada release
+
+Na raiz de um checkout Git, passe o ZIP final e a tag proposta à auditoria. Substitua a versão
+do exemplo e indique o caminho do pacote que será distribuído.
+
+```sh
+python -B tools/check_release.py Helios.GT.v1.1.3.zip --tag v1.1.3
+```
+
+A ferramenta executa os testes, confere configurações, traduções e versões, procura indícios de
+dados privados e compara as entradas do ZIP com os arquivos versionados da cópia de trabalho.
+Ela lê o pacote sem extraí-lo. Use um ZIP de arquivos regulares, sem comentários nem campos extras.
+Corrija falhas e repita a auditoria após cada alteração no ZIP.
+Confira manualmente os créditos, o sentido das traduções, os anexos e os dados que a busca por
+padrões pode não detectar. A aprovação técnica não autoriza publicação.
 
 Ao entregar, resuma o que mudou, o que foi testado, o impacto visual e de desempenho e quaisquer
 limitações. Distinga trabalho local, instalação na instância e publicação.
