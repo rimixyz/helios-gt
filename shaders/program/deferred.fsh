@@ -29,6 +29,7 @@ uniform vec3 cameraPosition;
 uniform vec3 fogColor;
 #ifdef DIM_END
 uniform float endFlashIntensity;
+flat in vec3 vEndFlashDir;
 #endif
 
 in vec2 texCoord;
@@ -48,6 +49,9 @@ flat in vec4 vSkyParams;
 #define HELIOS_CLOUD_PREFETCH
 #endif
 #include "/lib/sky.glsl"
+#ifdef DIM_END
+#include "/lib/end_sky.glsl"
+#endif
 
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -62,13 +66,15 @@ void main() {
         return;
     }
 
+    #ifndef DIM_END
+    // Both End sky programs discard vanilla sky geometry, so skip this read there.
     // Preserve any custom skybox mod/resourcepack drawn via gbuffers_skytextured
     vec3 existing = sanitizeHDR(texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
     if (dot(existing, existing) > 1e-5) {
         outColor = vec4(existing, 1.0);
         return;
     }
-
+    #endif
     #endif
     vec3 worldDir = normalize(vWorldRay);
 
@@ -187,7 +193,7 @@ void main() {
     #elif defined(DIM_NETHER)
         sky = computeNetherSky(worldDir, toLinear(fogColor));
     #else
-        sky = computeEndSky(worldDir, frameTimeCounter, endFlashIntensity);
+        sky = computeEndSky(worldDir, frameTimeCounter, endFlashIntensity, vEndFlashDir);
     #endif
 
     float darkEffect = max(blindness, darknessFactor);

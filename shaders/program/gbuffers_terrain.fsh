@@ -30,6 +30,7 @@ uniform mat4 shadowProjection;
 
 #ifdef DIM_END
 uniform float endFlashIntensity;
+in vec3 vEndLight;
 #endif
 
 #if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_VERTEX_LIGHT)
@@ -261,11 +262,13 @@ void main() {
         lit = applyNetherFog(lit, dist, far, toLinear(fogColor), blindness, darknessFactor);
         fragColor = vec4(max(lit, vec3(0.0)), 1.0);
     #else
-        vec3 lit = shadeEndSurface(
-            albedoLinear, wNorm, playerPos, lmCoord, vanillaAO, matId,
-            heldBlockLightValue, heldBlockLightValue2, nightVision,
-            endFlashIntensity, frameTimeCounter
-        );
+        vec3 irradiance = vEndLight;
+        #ifndef FAST_TERRAIN
+        irradiance += computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                                            heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+        #endif
+        vec3 lit = albedoLinear * irradiance;
+        if (isLamp(matId)) lit = lampEmission(lit, albedoLinear, matId);
         lit = applyEndFog(lit, dist, far, endFlashIntensity, blindness, darknessFactor);
         fragColor = vec4(max(lit, vec3(0.0)), 1.0);
     #endif

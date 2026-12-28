@@ -547,41 +547,22 @@ vec3 applyNetherFog(vec3 color, float dist, float farPlane, vec3 vanillaFogLinea
     return result;
 }
 
-// --- The End Sky & Fog (with MC 1.21.9+ / 26.4 endFlashIntensity & asymmetric stars) ---
-vec3 computeEndSky(vec3 worldDir, float timeSec, float endFlash) {
-    float up = abs(worldDir.y);
-    float hemiSeed = step(0.0, worldDir.y) * 37.0;
-    vec3 baseSpace = mix(vec3(0.032, 0.016, 0.065), vec3(0.007, 0.005, 0.018), smoothstep(0.0, 0.75, up));
-
-    vec2 nebUV = worldDir.xz / (up + 0.45) * 1.6 + vec2(timeSec * 0.003 + hemiSeed * 0.1, -timeSec * 0.002);
-    float neb = fbm3(nebUV);
-    float band = exp(-abs(worldDir.y - 0.12 * sin(worldDir.x * 2.5)) * 4.5);
-    vec3 nebCol = mix(vec3(0.14, 0.04, 0.24), vec3(0.04, 0.14, 0.22), fbm3(nebUV * 1.7 + 4.0));
-    baseSpace += nebCol * smoothstep(0.40, 0.85, neb) * band * 0.55;
-
-    vec2 sp = worldDir.xz / (up + 0.35) * 95.0 + vec2(hemiSeed, hemiSeed * 0.7);
-    vec2 cell = floor(sp);
-    float h = hash12(cell);
-    if (h > 0.972) {
-        float d = length(fract(sp) - 0.5);
-        float s = (1.0 - smoothstep(0.02, 0.18, d)) * (0.65 + 0.35 * sin(timeSec * 2.0 + h * 50.0));
-        baseSpace += vec3(0.85, 0.78, 1.0) * s * 1.4;
-    }
-
-    baseSpace += vec3(0.28, 0.12, 0.42) * endFlash;
-    return baseSpace;
-}
+// The End - match the atmospheric falloff to the distant sky. Keep
+// the void dark and the flash contribution to distant fog very small.
+#ifdef DIM_END
+const vec3 END_HORIZON = vec3(0.029, 0.012, 0.070);
 
 vec3 applyEndFog(vec3 color, float dist, float farPlane, float endFlash, float blindnessAmt, float darknessAmt) {
-    vec3 eFog = vec3(0.028, 0.015, 0.055) + vec3(0.12, 0.05, 0.20) * endFlash;
-    float d = 1.0 - exp(-dist * 0.0055 * FOG_DENSITY);
-    float border = smoothstep(farPlane * 0.68, farPlane * 0.98, dist);
-    vec3 result = mix(color, eFog, saturate(max(d * 0.75, border)));
+    vec3 eFog = END_HORIZON + vec3(0.0025, 0.0012, 0.005) * saturate(endFlash);
+    float d = 1.0 - exp2(-dist * (0.0140 * FOG_DENSITY));
+    float border = smoothstep(0.68, 0.98, dist / max(farPlane, 1.0));
+    vec3 result = mix(color, eFog, max(d * 0.90, border));
     float darkEffect = max(blindnessAmt, darknessAmt);
     if (darkEffect > 0.001) {
         result = mix(result, vec3(0.004, 0.002, 0.008), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
     }
     return result;
 }
+#endif
 
 #endif // HELIOS_SKY_GLSL

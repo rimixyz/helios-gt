@@ -63,7 +63,15 @@ flat out vec3 vCloudDark;
 flat out vec4 vSkyParams;
 #endif
 
+#ifdef DIM_END
+uniform vec3 endFlashPosition;
+flat out vec3 vEndFlashDir;
+#endif
+
 void main() {
+    #ifdef DIM_END
+    vEndFlashDir = safeNormalize(mat3(gbufferModelViewInverse) * endFlashPosition, vec3(0.0));
+    #endif
     texCoord  = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     lmCoord   = decodeLightmapUV((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy);
     vertColor = gl_Color;

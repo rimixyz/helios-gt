@@ -1,4 +1,4 @@
-# Helios GT 1.1.3
+# Helios GT 1.2.0
 
 A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
 
@@ -6,7 +6,7 @@ A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 71
 
 ## Getting started
 
-1. With Iris installed, place **`Helios.GT.v1.1.3.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
+1. With Iris installed, place **`Helios.GT.v1.2.0.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
 2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
 3. Open the shader pack settings to choose a profile. **Medium** is the default for the GT 710.
 
@@ -35,6 +35,36 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+## The End in 1.2.0
+
+All five profiles feature a permanent eclipse, a band of violet dust and stars below the horizon. To find the eclipse, face north, turn slightly west and look about 27° up. Water reflects the same sky.
+
+- **Flashes.** A flash used to wash the entire sky in lilac. Light now gathers in the direction reported by Iris. Fog and stone catch a faint glow. If the direction is unavailable, only the indirect glow remains.
+- **Visibility.** Light falls on bridges from above. A hint of violet on the sides of islands and the edges of creatures helps their silhouettes stand out in the dark. Crystals keep their own glow.
+- **Sky and clouds → Starlight** now controls the End as well. At **0%**, the eclipse and nebula remain visible with the stars hidden. Profile settings are unchanged.
+
+### Performance in the End
+
+The nebula uses three samples of the existing Iris noise texture only within its band. Terrain and creatures receive sky lighting at the vertices. Resolution, view distance and render passes are unchanged.
+
+Median GPU time in milliseconds on a GeForce GT 710 at **Medium**, 1360 × 697. The synthetic OpenGL test used the same moving camera, interleaved runs and 101 samples per version and scene after warm-up. Lower is better.
+
+| Scene | 1.1.2 public | 1.1.3 local | 1.2.0 |
+| --- | ---: | ---: | ---: |
+| Arena | 4.16 | 4.08 | 3.43 |
+| Arena during a flash | 4.10 | 4.05 | 3.47 |
+| Outer islands | 3.52 | 3.50 | 3.00 |
+| Bridge | 3.52 | 3.49 | 2.92 |
+| Horizon | 2.71 | 2.71 | 2.24 |
+| Void | 2.66 | 2.66 | 1.59 |
+| Water reflection | 6.62 | 6.48 | 5.79 |
+| Nearby entities | 3.24 | 3.21 | 3.05 |
+| Emissive entities | 2.95 | 2.94 | 2.76 |
+
+Median GPU time fell in all 21 scenes against both references. Slow frames varied between runs. In the first run the P95 for close and emissive entities rose by 0.36 and 0.27 ms versus 1.1.3. Both were lower in a 301-sample repeat, while the wall view showed a 0.40 ms increase in P95. Minecraft FPS and frame pacing still need in-game measurements.
+
+The 1.2.0 build also includes the water and lighting changes developed in 1.1.3.
 
 ## Water in 1.1.3
 

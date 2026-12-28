@@ -25,6 +25,13 @@ flat out vec3 vHorizonCol;
 flat out vec4 vSkyParams;
 #endif
 
+#ifdef DIM_END
+#include "/lib/lighting.glsl"
+uniform float nightVision;
+uniform float endFlashIntensity;
+out vec4 vEndLight;
+#endif
+
 void main() {
     texCoord  = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     lmCoord   = decodeLightmapUV((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy);
@@ -45,5 +52,12 @@ void main() {
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
     #endif
 
+    #ifdef DIM_END
+        // Reuse the face normal in view space to light only grazing angles.
+        float facing = dot(vNorm, safeNormalize(vPos.xyz, vNorm));
+        float rim = 1.0 - saturate(abs(facing));
+        vEndLight.rgb = endIrradiance(worldNormal, 1.0, nightVision, endFlashIntensity);
+        vEndLight.a = rim * rim;
+    #endif
     gl_Position = gl_ProjectionMatrix * vPos;
 }

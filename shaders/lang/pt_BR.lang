@@ -1,4 +1,4 @@
-# Helios GT 1.1.3 | Português (Brasil)
+# Helios GT 1.2.0 | Português (Brasil)
 
 profile.comment=Médio mantém o visual do Fluido e é o recomendado para a GT 710. Baixo desliga as sombras. Alto inclui halo e raios de sol. Muito alto adiciona reflexos da cena. Ultra prioriza detalhes.
 profile.LOW=Baixo
@@ -169,7 +169,7 @@ option.GRASS_SHADOWS.comment=Permite que plantas baixas projetem sombra. Pode pe
 
 screen.SKY=Céu e nuvens
 option.FAST_SKY=Céu rápido
-option.FAST_SKY.comment=Desenha o céu antes do terreno. Usa duas camadas de nuvens e uma leitura por célula de estrelas.
+option.FAST_SKY.comment=No mundo normal, desenha o céu antes do terreno. Usa duas camadas de nuvens e uma leitura por célula de estrelas.
 option.sunPathRotation=Trajetória solar
 option.sunPathRotation.comment=Inclina o percurso do sol e da lua. Muda a direção e o comprimento das sombras.
 value.sunPathRotation.-60.0=-60°
@@ -189,7 +189,7 @@ value.CLOUD_STYLE.0=Minecraft
 value.CLOUD_STYLE.1=Helios
 value.CLOUD_STYLE.2=Céu limpo
 option.STARS_STRENGTH=Brilho das estrelas
-option.STARS_STRENGTH.comment=Ajusta a intensidade do campo de estrelas à noite. Em zero, oculta as estrelas.
+option.STARS_STRENGTH.comment=Controla as estrelas à noite e no End. Em zero, oculta as estrelas e mantém a nebulosa e o eclipse.
 value.STARS_STRENGTH.0.00=0%
 value.STARS_STRENGTH.0.50=50%
 value.STARS_STRENGTH.0.75=75%
@@ -288,7 +288,7 @@ option.SSR_STEPS.comment=Mais passos melhoram o rastreamento dos reflexos da cen
 
 screen.TERRAIN=Terreno e vegetação
 option.FAST_TERRAIN=Terreno rápido
-option.FAST_TERRAIN.comment=Interpola a luz nos vértices. Chão molhado ou luz nas folhas ativam o cálculo detalhado mesmo com esta opção ligada.
+option.FAST_TERRAIN.comment=Interpola a luz local no End. No mundo normal, chão molhado ou luz nas folhas mantêm o cálculo detalhado.
 option.WET_GROUND_RAIN=Chão molhado
 option.WET_GROUND_RAIN.comment=Escurece o solo exposto e dá brilho à superfície durante a chuva. Ativa a iluminação detalhada.
 option.FOLIAGE_SSS=Luz nas folhas

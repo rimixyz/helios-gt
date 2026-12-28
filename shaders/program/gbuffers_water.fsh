@@ -6,6 +6,9 @@
 #include "/lib/common.glsl"
 #include "/lib/space.glsl"
 #include "/lib/sky.glsl"
+#ifdef DIM_END
+#include "/lib/end_sky.glsl"
+#endif
 
 uniform sampler2D gtexture;
 uniform sampler2D depthtex1;
@@ -39,6 +42,7 @@ uniform mat4 shadowProjection;
 
 #ifdef DIM_END
 uniform float endFlashIntensity;
+flat in vec3 vEndFlashDir;
 #endif
 
 #if defined(HELIOS_LAMP_FIELD) && !defined(HELIOS_FAST_WATER)
@@ -311,7 +315,7 @@ void main() {
             fragColor = vec4(sanitizeHDR(nCol), 0.65);
             return;
         #else
-            vec3 eCol = vec3(0.04, 0.06, 0.14) + computeEndSky(reflect(worldDir, waterNormW), frameTimeCounter, endFlashIntensity) * 0.55;
+            vec3 eCol = vec3(0.009, 0.013, 0.035) + computeEndSky(reflect(worldDir, waterNormW), frameTimeCounter, endFlashIntensity, vEndFlashDir) * 0.78;
             eCol = applyEndFog(eCol, dist, far, endFlashIntensity, blindness, darknessFactor);
             fragColor = vec4(sanitizeHDR(eCol), 0.72);
             return;

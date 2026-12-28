@@ -12,6 +12,80 @@ no início. Mantenha o histórico mesmo se uma atualização posterior substitui
   Informe quais dados faltam. Evite atribuir a um único efeito o resultado de várias alterações.
 - **Decisão** — adotada, descartada ou inconclusiva. Explique o motivo e quando valeria repetir.
 
+## 1.2.0 em desenvolvimento · Céu, ilhas e criaturas do End
+
+**Hipótese.** A 1.1.3 amostrava o ruído seis vezes em cada pixel do céu e somava o clarão à
+imagem inteira, à névoa e ao terreno. O novo céu usa três leituras RGB apenas na faixa da
+nebulosa e uma busca para as estrelas. O vazio pula a nebulosa e o eclipse. O céu e seu
+reflexo usam a mesma direção de clarão. A luz ambiente e direcional do terreno e das entidades
+passa para os vértices. Não houve redução de resolução ou alteração de perfil.
+
+**Ensaio.** GeForce GT 710, driver 456.71, OpenGL, 1360 × 697. Cenas sintéticas com
+geometria e ruído determinísticos. Cinco quadros de aquecimento por cena e versão, seguidos
+de 151 quadros com a câmera em movimento no mesmo percurso. A ordem das versões varia a cada quadro.
+A tabela mostra tempos de GPU em ms no perfil Médio. Cada célula segue a ordem
+**1.1.2 pública / 1.1.3 local / 1.2.0**. Prefixos SHA-256 dos pacotes, na mesma ordem,
+`a80b0c82cf14`, `ab65ab2d2c8f` e `2373ce166f97`. As referências correspondem a
+`3529916` e `56d2145` no código dos shaders.
+
+| Cena | Mediana | P95 | P99 |
+| --- | ---: | ---: | ---: |
+| Arena | 4,17 / 4,08 / 3,42 | 4,94 / 4,76 / 4,36 | 5,21 / 5,10 / 4,79 |
+| Arena com clarão | 4,10 / 4,07 / 3,47 | 4,80 / 4,88 / 4,10 | 5,22 / 5,20 / 4,47 |
+| Ilhas externas | 3,52 / 3,49 / 2,98 | 4,21 / 4,26 / 3,72 | 4,45 / 4,47 / 3,93 |
+| Ponte | 3,52 / 3,49 / 2,92 | 4,16 / 4,03 / 3,54 | 4,63 / 4,45 / 4,33 |
+| Ilha | 3,51 / 3,49 / 3,06 | 3,82 / 3,81 / 3,67 | 4,37 / 4,44 / 3,87 |
+| Horizonte | 2,71 / 2,70 / 2,23 | 2,96 / 2,97 / 2,39 | 3,52 / 3,42 / 2,51 |
+| Céu com clarão | 2,61 / 2,61 / 2,30 | 2,67 / 2,63 / 2,52 | 2,85 / 2,82 / 2,59 |
+| Céu lateral | 2,70 / 2,70 / 2,13 | 2,82 / 2,73 / 2,31 | 2,96 / 2,96 / 2,41 |
+| Céu oposto | 2,70 / 2,69 / 2,20 | 2,73 / 2,87 / 2,33 | 2,96 / 2,95 / 2,45 |
+| Zênite | 2,63 / 2,63 / 1,92 | 2,81 / 2,75 / 2,01 | 2,86 / 2,87 / 2,16 |
+| Vazio | 2,65 / 2,65 / 1,58 | 2,67 / 2,67 / 1,69 | 2,86 / 2,85 / 1,75 |
+| Solo | 3,70 / 3,63 / 3,18 | 3,94 / 3,92 / 3,48 | 4,02 / 3,94 / 3,54 |
+| Parede | 3,04 / 2,97 / 2,60 | 3,31 / 3,24 / 2,87 | 3,34 / 3,27 / 2,89 |
+| Tocha na mão | 3,21 / 3,19 / 2,60 | 3,48 / 3,45 / 2,87 | 3,50 / 3,48 / 2,90 |
+| Solo com tocha | 3,94 / 3,91 / 3,20 | 4,20 / 4,12 / 3,48 | 4,25 / 4,19 / 3,53 |
+| Reflexo na água | 6,57 / 6,39 / 5,74 | 6,91 / 6,73 / 6,03 | 7,03 / 6,86 / 6,13 |
+| Grupo de entidades | 4,21 / 4,13 / 3,50 | 4,43 / 4,35 / 3,77 | 4,51 / 4,49 / 3,79 |
+| Grupo com clarão | 4,16 / 4,09 / 3,53 | 4,40 / 4,34 / 3,76 | 4,44 / 4,43 / 3,82 |
+| Entidades próximas | 3,20 / 3,18 / 3,02 | 3,40 / 3,38 / 3,21 | 3,47 / 3,46 / 3,26 |
+| Entidades e tocha | 3,46 / 3,53 / 3,23 | 3,63 / 3,73 / 3,42 | 3,76 / 3,85 / 3,51 |
+| Entidades emissivas | 2,94 / 2,94 / 2,75 | 3,11 / 3,15 / 3,02 | 3,15 / 3,20 / 3,06 |
+
+**Resultado.** Nesta rodada, as três métricas caíram nas 21 cenas contra as duas referências.
+A mediana caiu de 5,2% a 40,1% em relação à 1.1.3. A rodada de desenvolvimento dos READMEs
+usou 101 amostras. Os aumentos de P95 com entidades próximas e emissivas não se repetiram
+com 301 amostras. Na parede, o P95 subiu 0,40 ms nessa repetição e voltou a cair com o ZIP.
+No horizonte sem terreno, o clarão máximo elevou a luma média amostrada em cerca de 7 níveis
+de 8 bits, ante 87 na 1.1.3. Os quadros de controle do mundo normal e do Nether permaneceram
+idênticos à 1.1.3 em 95 comparações nos cinco perfis, inclusive antes da conversão final de cor.
+
+**Outros perfis.** Em 16 cenas por perfil com 67 amostras, a mediana caiu contra as duas
+referências no Baixo, Alto, Muito alto e Ultra. Nessas rodadas curtas, o P99 é o maior
+tempo da série. No Muito alto, o clarão no céu aumentou o P99 em 1,30 ms contra a 1.1.3.
+A diferença caiu para +0,13 ms com 181 amostras e −0,004 ms com 601 amostras. A mediana
+caiu de 3,10 para 2,88 ms na última comparação. No Baixo, o P95 com entidades próximas
+subiu 0,04 ms frente à 1.1.2 em uma repetição de 181 amostras e caiu 0,24 ms com 401.
+Os demais picos observados com tocha, entidades ou água também não se repetiram nos
+ensaios mais longos.
+
+**Decisão.** Manter o candidato local para teste no Iris. Os ensaios isolam o custo de GPU e
+não medem FPS, carregamento de chunks, comportamento dos mods ou fluidez do jogo. Conferir
+o combate, as travessias e a transição entre dimensões no Minecraft.
+
+### Alternativas avaliadas
+
+- Uma quarta amostra de ruído para grãos finos aumentou a mediana na vista do horizonte no
+  Ultra de 3,28 para 3,43 ms em 23 amostras. A versão de três leituras preservou a textura
+  da faixa sem esse custo. Só retomar com uma técnica que reutilize os canais existentes.
+- Interpolar a névoa nos vértices do terreno ajudou em alguns ângulos, mas o custo de frente
+  para uma parede passou de 3,42 para 3,49 ms na rodada curta de 27 amostras no Médio.
+  Mantida a névoa por pixel para evitar gradientes imprecisos em faces grandes.
+- A luz de contorno por vértice sobre entidades próximas custou 3,04 ms contra 3,07 ms por
+  pixel em 39 amostras no Médio. A versão sem contorno marcou 2,90 ms, mas perdia o recorte
+  de formas escuras diante dos pilares. A 1.1.3 marcou 3,21 ms. A luz de tochas sobre as
+  entidades continua por pixel para preservar a queda de intensidade em modelos grandes.
+
 ## 1.1.3 em desenvolvimento · Renderização submersa
 
 **Hipótese.** Ao olhar para a superfície por baixo, o shader pode dispensar a leitura de

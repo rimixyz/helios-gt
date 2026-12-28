@@ -9,6 +9,11 @@ const float PI     = 3.14159265359;
 const float TAU    = 6.28318530718;
 const float INV_PI = 0.31830988618;
 
+#ifdef DIM_END
+// World-space direction shared by sky, terrain, entities and held items.
+const vec3 END_ORB = normalize(vec3(-0.23, 0.45, -0.88));
+#endif
+
 float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec2  saturate(vec2 x)  { return clamp(x, 0.0, 1.0); }
 vec3  saturate(vec3 x)  { return clamp(x, 0.0, 1.0); }

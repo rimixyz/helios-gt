@@ -44,7 +44,15 @@ flat out vec3 vCloudDark;
 flat out vec4 vSkyParams; // x=sunHeight, y=dayAmt, z=sunsetAmt, w=rainAmt
 #endif
 
+#ifdef DIM_END
+uniform vec3 endFlashPosition;
+flat out vec3 vEndFlashDir;
+#endif
+
 void main() {
+    #ifdef DIM_END
+    vEndFlashDir = safeNormalize(mat3(gbufferModelViewInverse) * endFlashPosition, vec3(0.0));
+    #endif
     texCoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 
     // Far-plane projection inverse has constant w across quad -> exact linear world-ray interpolation!

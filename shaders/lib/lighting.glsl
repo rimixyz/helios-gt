@@ -357,18 +357,29 @@ vec3 shadeNetherSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec
     return lit;
 }
 
-// --- The End Surface Shading ---
-vec3 shadeEndSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 lmCoord, float vanillaAO, int matId, int held1, int held2, float nightVis, float endFlash, float timeSec) {
-    vec3 endSunDir = normalize(vec3(0.35, 0.82, -0.45));
-    float NdotL    = saturate(dot(worldNormal, endSunDir));
-    vec3 direct    = (vec3(0.85, 0.76, 1.05) + vec3(0.35, 0.18, 0.55) * endFlash) * NdotL;
-    vec3 ambient   = vec3(0.18, 0.15, 0.28) * (0.55 + 0.45 * (worldNormal.y * 0.5 + 0.5));
-    vec3 artLight  = computeArtificialLight(lmCoord.x, playerPos, worldNormal, held1, held2, timeSec);
-    float aoAmt    = mix(0.40, 1.0, saturate(vanillaAO));
+#ifdef DIM_END
+// The eclipse lights the upper faces. A dim violet fill separates the
+// undersides of distant islands from the void. Only a faint bounce from
+// flashes reaches the stone, independent of local lighting and emission.
+vec3 endIrradiance(vec3 normal, float ao, float nightVis, float endFlash) {
+    // Lift the key above the visible disc to keep the tops of bridges readable.
+    const vec3 keyDir = normalize(END_ORB + vec3(0.0, 0.39, 0.0));
+    float key = saturate(dot(normal, keyDir));
+    vec3 direct = vec3(0.51, 0.419, 0.705) + vec3(0.047, 0.021, 0.072) * saturate(endFlash);
+    vec3 fill = vec3(0.101, 0.074, 0.227) + normal.y * vec3(0.041, 0.040, 0.039);
+    fill += vec3(0.009, 0.016, 0.042) * saturate(normal.x);
+    float occlusion = mix(0.40, 1.0, saturate(ao));
+    return (fill + vec3(0.45) * nightVis) * occlusion +
+           direct * (key * mix(0.65, 1.0, occlusion));
+}
 
-    vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + direct * mix(0.65, 1.0, aoAmt) + artLight);
+vec3 shadeEndSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 lmCoord, float vanillaAO, int matId, int held1, int held2, float nightVis, float endFlash, float timeSec) {
+    vec3 irradiance = endIrradiance(worldNormal, vanillaAO, nightVis, endFlash);
+    irradiance += computeArtificialLight(lmCoord.x, playerPos, worldNormal, held1, held2, timeSec);
+    vec3 lit = albedoLinear * irradiance;
     if (isLamp(matId)) lit = lampEmission(lit, albedoLinear, matId);
     return lit;
 }
+#endif
 
 #endif // HELIOS_LIGHTING_GLSL

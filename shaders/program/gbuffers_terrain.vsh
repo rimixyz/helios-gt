@@ -32,6 +32,17 @@ uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 #endif
 
+#ifdef DIM_END
+#include "/lib/lighting.glsl"
+#ifdef FAST_TERRAIN
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+#endif
+uniform float nightVision;
+uniform float endFlashIntensity;
+out vec3 vEndLight;
+#endif
+
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
 
@@ -267,5 +278,14 @@ void main() {
         #endif
     #endif
 
+    #ifdef DIM_END
+    // The directional and ambient terms are affine in AO on a block face.
+    // Keep lamp emission masks in the fragment stage for every preset.
+    vEndLight = endIrradiance(worldNormal, vanillaAO, nightVision, endFlashIntensity);
+    #ifdef FAST_TERRAIN
+    vEndLight += computeArtificialLight(lmCoord.x, pPos, worldNormal,
+                                       heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+    #endif
+    #endif
     gl_Position = gl_ProjectionMatrix * viewPos;
 }

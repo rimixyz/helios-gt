@@ -1,4 +1,4 @@
-# Helios GT 1.1.3
+# Helios GT 1.2.0
 
 Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
 
@@ -6,7 +6,7 @@ Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeFo
 
 ## Primeiros passos
 
-1. Com o Iris instalado, coloque **`Helios.GT.v1.1.3.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
+1. Com o Iris instalado, coloque **`Helios.GT.v1.2.0.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
 2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
 3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão recomendado para a GT 710.
 
@@ -35,6 +35,36 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+## O End na 1.2.0
+
+Nos cinco perfis, o End tem um eclipse permanente, uma faixa de poeira violeta e estrelas que continuam abaixo do horizonte. Para encontrar o eclipse, olhe para o norte, vire um pouco para oeste e erga a câmera cerca de 27°. A água reflete o mesmo céu.
+
+- **Clarões.** Antes, cada clarão tingia o céu inteiro de lilás. Agora a luz se concentra na direção indicada pelo Iris. A névoa e a pedra recebem apenas um brilho suave. Sem uma direção válida, permanece só esse brilho indireto.
+- **Visibilidade.** As pontes recebem luz por cima. Um toque de violeta nas laterais das ilhas e nas bordas das criaturas ajuda a distinguir as silhuetas no escuro. Os cristais continuam com emissão própria.
+- **Céu e nuvens → Brilho das estrelas** também controla o End. Em **0%**, oculta as estrelas e mantém o eclipse e a nebulosa. Nenhum perfil mudou de configuração.
+
+### Desempenho no End
+
+A nebulosa reutiliza três leituras da textura de ruído do Iris apenas na faixa onde aparece. A iluminação do céu sobre o terreno e as criaturas é calculada nos vértices. O pacote mantém a resolução, a distância de visão e as etapas de renderização anteriores.
+
+Tempo mediano de GPU em milissegundos na GeForce GT 710, perfil **Médio**, 1360 × 697. Ensaio sintético OpenGL com a mesma câmera em movimento, ordem alternada e 101 amostras por versão e cena após aquecimento. Menor é melhor.
+
+| Cena | 1.1.2 pública | 1.1.3 local | 1.2.0 |
+| --- | ---: | ---: | ---: |
+| Arena | 4,16 | 4,08 | 3,43 |
+| Arena com clarão | 4,10 | 4,05 | 3,47 |
+| Ilhas externas | 3,52 | 3,50 | 3,00 |
+| Ponte | 3,52 | 3,49 | 2,92 |
+| Horizonte | 2,71 | 2,71 | 2,24 |
+| Vazio | 2,66 | 2,66 | 1,59 |
+| Reflexo na água | 6,62 | 6,48 | 5,79 |
+| Entidades próximas | 3,24 | 3,21 | 3,05 |
+| Entidades emissivas | 2,95 | 2,94 | 2,76 |
+
+A mediana caiu nas 21 cenas frente às duas referências. Os quadros mais lentos variaram entre rodadas. Na primeira, o P95 com entidades próximas e emissivas subiu 0,36 e 0,27 ms em relação à 1.1.3. Na repetição com 301 amostras, ambos caíram, enquanto o P95 de frente para uma parede subiu 0,40 ms. O FPS e a regularidade dos quadros no Minecraft precisam de medição no jogo.
+
+A 1.2.0 também inclui as mudanças de água e iluminação desenvolvidas na 1.1.3.
 
 ## Água na 1.1.3
 

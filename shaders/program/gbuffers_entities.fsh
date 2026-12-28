@@ -30,6 +30,7 @@ uniform mat4 shadowProjection;
 
 #ifdef DIM_END
 uniform float endFlashIntensity;
+in vec4 vEndLight;
 #endif
 
 #define HELIOS_USE_SHADOW_SAMPLER
@@ -109,9 +110,14 @@ void main() {
         lit = applyNetherFog(lit, dist, far, fogLin, blindness, darknessFactor);
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #else
-        vec3 lit = isEmissiveEnt
-            ? (albedoLinear * 2.2)
-            : shadeEndSurface(albedoLinear, wNorm, playerPos, lmCoord, 1.0, 0, heldBlockLightValue, heldBlockLightValue2, nightVision, endFlashIntensity, frameTimeCounter);
+        vec3 lit = albedoLinear * 2.2;
+        if (!isEmissiveEnt) {
+            // Keep torch falloff per pixel on large models. Emissive entities skip the rim.
+            vec3 local = computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                                               heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+            lit = albedoLinear * (vEndLight.rgb + local);
+            lit += vec3(0.030, 0.014, 0.077) * vEndLight.a;
+        }
         lit = mix(lit, toLinear(entityColor.rgb) * 1.6, entityColor.a * 0.65);
         lit = applyEndFog(lit, dist, far, endFlashIntensity, blindness, darknessFactor);
         fragColor = vec4(sanitizeHDR(lit), tex.a);

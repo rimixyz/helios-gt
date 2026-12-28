@@ -1,4 +1,4 @@
-# Helios GT 1.1.3 | English
+# Helios GT 1.2.0 | English
 
 profile.comment=Medium keeps the Smooth look and is recommended for GT 710. Low skips dynamic shadows. High adds bloom and sun rays. Very High adds scene reflections. Ultra favors detail.
 profile.LOW=Low
@@ -169,7 +169,7 @@ option.GRASS_SHADOWS.comment=Lets low plants cast shadows. Dense grass can make 
 
 screen.SKY=Sky and clouds
 option.FAST_SKY=Fast sky
-option.FAST_SKY.comment=Draws the sky before terrain. Uses two cloud layers and one lookup per star cell.
+option.FAST_SKY.comment=Draws the Overworld sky before terrain. Uses two cloud layers and one lookup per star cell.
 option.sunPathRotation=Sun path
 option.sunPathRotation.comment=Tilts the path of the sun and moon. Changes shadow direction and length.
 value.sunPathRotation.-60.0=-60°
@@ -189,7 +189,7 @@ value.CLOUD_STYLE.0=Minecraft
 value.CLOUD_STYLE.1=Helios
 value.CLOUD_STYLE.2=Clear
 option.STARS_STRENGTH=Starlight
-option.STARS_STRENGTH.comment=Sets the intensity of the night star field. Set to zero to hide the stars.
+option.STARS_STRENGTH.comment=Controls stars at night and in the End. Zero hides the stars and keeps the nebula and eclipse.
 value.STARS_STRENGTH.0.00=0%
 value.STARS_STRENGTH.0.50=50%
 value.STARS_STRENGTH.0.75=75%
@@ -288,7 +288,7 @@ option.SSR_STEPS.comment=More steps improve scene reflection tracing and can low
 
 screen.TERRAIN=Terrain and foliage
 option.FAST_TERRAIN=Fast terrain
-option.FAST_TERRAIN.comment=Interpolates lighting between vertices. Wet ground or leaf lighting overrides this option with detailed lighting.
+option.FAST_TERRAIN.comment=Interpolates local light in the End. In the Overworld, wet ground or leaf lighting keeps detailed shading.
 option.WET_GROUND_RAIN=Wet ground
 option.WET_GROUND_RAIN.comment=Darkens exposed ground and adds a sheen when it rains. Enables detailed lighting.
 option.FOLIAGE_SSS=Leaf lighting
