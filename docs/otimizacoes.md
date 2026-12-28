@@ -12,6 +12,58 @@ no início. Mantenha o histórico mesmo se uma atualização posterior substitui
   Informe quais dados faltam. Evite atribuir a um único efeito o resultado de várias alterações.
 - **Decisão** — adotada, descartada ou inconclusiva. Explique o motivo e quando valeria repetir.
 
+## 1.2.0 em desenvolvimento · Quadrados e listras nas sombras do terreno
+
+**Causa e correção.** O mapa de sombras distorcia as posições nos vértices. O terreno aplicava
+a distorção depois de interpolar as posições. A diferença bastava para o centro das faces planas
+fazer sombra sobre si mesmo. Aplicar a mesma projeção nos vértices removeu as manchas maiores.
+Restavam listras do filtro. A margem agora acompanha a inclinação da face no mapa, o tamanho
+do texel e o raio de filtragem. O Médio conserva uma consulta com filtragem por hardware,
+512 × 512, 32 blocos e a sombra do jogador.
+
+**Imagem.** Na GeForce GT 710, comparei quadros completos com e sem o próprio plano no mapa,
+mantendo os outros objetos. Antes havia diferenças nas 67 vistas de chão e parede do Médio.
+Com a correção, as 67 coincidiram byte a byte em RGBA8. Em dois testes com obstáculos, o chão
+também coincidiu com as sombras projetadas presentes. Ao exibir os obstáculos, a retirada
+do chão altera alguns pixels nas faces deles junto ao contato. A sombra de um volume com
+altura de jogador continuou visível. O Baixo manteve cinco cenas idênticas, e o End e o
+Nether mantiveram dez cada, incluindo a cor antes do mapeamento de tons.
+
+**Método.** OpenGL, driver 456.71, 1360 × 697, perfil Médio. Mesma câmera sintética em movimento,
+ordem alternada, cinco quadros de aquecimento e 101 amostras por cena e versão. Valores em ms de GPU
+na ordem **1.1.2 pública / 1.2.0 inicial / 1.2.0 corrigida**. Prefixos SHA-256 dos pacotes
+`a80b0c82cf14`, `2373ce166f97` e `544dedf6ab30`. As duas primeiras correspondem a
+`3529916` e `44ef41b`. A árvore de shaders corrigida é `ed0fd249cb`.
+
+| Cena | Mediana | P95 | P99 |
+| --- | ---: | ---: | ---: |
+| Piso ao sol | 2,42 / 2,48 / 2,29 | 2,72 / 2,74 / 2,51 | 2,82 / 2,84 / 2,90 |
+| Sombra aos pés | 2,15 / 2,24 / 2,15 | 2,29 / 2,43 / 2,35 | 2,34 / 2,49 / 2,45 |
+| Blocos e poste | 2,59 / 2,65 / 2,54 | 2,72 / 2,75 / 2,66 | 2,74 / 2,84 / 2,72 |
+| Dia | 2,77 / 2,78 / 2,75 | 2,92 / 2,96 / 2,90 | 2,98 / 3,04 / 2,98 |
+| Mata | 4,09 / 4,06 / 4,04 | 4,30 / 4,19 / 4,25 | 4,36 / 4,31 / 4,27 |
+| Copa na chuva | 5,70 / 5,19 / 5,16 | 5,86 / 5,43 / 5,33 | 5,96 / 5,49 / 5,48 |
+| Rio | 5,27 / 5,15 / 5,13 | 5,88 / 5,70 / 5,71 | 6,11 / 5,95 / 5,90 |
+| Noite | 3,09 / 2,88 / 2,87 | 3,26 / 3,00 / 3,04 | 3,32 / 3,10 / 3,08 |
+| Tempestade | 3,73 / 3,71 / 3,70 | 3,91 / 3,84 / 3,80 | 3,98 / 3,91 / 3,83 |
+
+**Repetições.** Com 121 amostras em ordem inversa, as medianas continuaram menores nas nove
+cenas contra ambas as referências. Frente à 1.2.0 inicial, o P95 noturno subiu 0,43 ms e o P99
+na mata subiu 0,30 ms nessa rodada. Em 301 amostras, as diferenças correspondentes foram
++0,003 ms e −0,022 ms. Na mesma repetição, a mediana do piso passou de 2,47 para 2,30 ms
+e a da sombra aos pés de 2,24 para 2,14 ms. Repeti o ZIP em duas cenas com 501 amostras,
+incluindo duas cópias da referência local. Na mata, o P95 passou de 4,40 para 4,27 ms,
+com P99 de 4,75 ms em ambas as versões. Na copa, o P95 passou de 5,48 para 5,43 ms.
+O ZIP também teve medianas menores em quatro cenas de controle com 35 amostras no Alto,
+Muito alto, Ultra e Médio com bordas pixeladas. As diferenças pequenas e os picos variáveis
+não demonstram ganho de fluidez no jogo.
+
+**Decisão.** Manter a projeção nos vértices. Descartar o aumento uniforme da margem, que
+ainda deixava marcas, e o cálculo da grade pixelada com derivadas em três eixos, que aumentou
+a mediana de GPU em até 6% na primeira comparação. A opção usa os dois eixos da face e
+só calcula derivadas quando ligada. Reavaliar se a projeção ou os filtros mudarem.
+Falta confirmar em movimento no Iris com o mundo do jogador.
+
 ## 1.2.0 em desenvolvimento · Céu, ilhas e criaturas do End
 
 **Hipótese.** A 1.1.3 amostrava o ruído seis vezes em cada pixel do céu e somava o clarão à

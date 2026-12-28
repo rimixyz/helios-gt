@@ -14,14 +14,48 @@
 out vec3 vLampTint;
 #endif
 
-#ifdef HELIOS_VERTEX_LIGHT
-#if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
-#define HELIOS_USE_SHADOW_SAMPLER
-#define HELIOS_SHADOW_VERTEX
+#if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS)
+#include "/lib/space.glsl"
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
-out vec3 vShadowNdc;
+out vec3 vShadowCoord;
+#ifdef PIXELATED_SHADOWS
+out vec2 vShadowGrid;
 #endif
+
+// Match the caster's warped triangle before interpolation. Warping an
+// interpolated position instead makes the middle of a block shadow itself.
+vec3 terrainShadowCoord(vec3 pos, vec3 normal) {
+    mat3 view = mat3(shadowModelView);
+    vec3 scale = vec3(shadowProjection[0][0], shadowProjection[1][1], shadowProjection[2][2]);
+    vec3 clip = (view * pos + shadowModelView[3].xyz) * scale + shadowProjection[3].xyz;
+    vec3 n = view * normal;
+    if (n.z < 0.0) n = -n; // Backlit foliage needs the light-facing side.
+
+    // The radial warp stretches texels more along the radius than across it.
+    // Project the face normal onto that radius to bound the filter footprint.
+    const float texel = 2.0 * shadowDistance / float(shadowMapResolution);
+    float r = length(clip.xy);
+    float warp = shadowWarpBase + shadowWarpSlope * r;
+    float radial = dot(n.xy, clip.xy) / max(r, 1e-5);
+    vec2 slope = n.xy + clip.xy * ((shadowWarpSlope / shadowWarpBase) * radial);
+    // One bilinear comparison covers a texel diagonal. The rotated
+    // two- and four-tap kernels also need room for their outer samples.
+    #if SHADOW_QUALITY == 0
+    const float radius = 1.65;
+    #elif SHADOW_QUALITY == 1
+    const float radius = 2.75;
+    #else
+    const float radius = 3.0;
+    #endif
+    float offset = texel * (radius * warp * length(slope) + 0.035);
+    vec3 coord = distortShadowClip(clip + scale * n * offset) * 0.5 + 0.5;
+    coord.z -= 0.000005; // Leave room for depth quantization.
+    return coord;
+}
+#endif
+
+#ifdef HELIOS_VERTEX_LIGHT
 #include "/lib/lighting.glsl"
 uniform float nightVision;
 uniform float far;
@@ -163,6 +197,16 @@ void main() {
     worldNormal = safeNormalize(gl_Normal, vec3(0.0, 1.0, 0.0));
 
     #ifdef DIM_OVERWORLD
+        #ifdef ENABLE_SHADOWS
+        vShadowCoord = terrainShadowCoord(pPos, worldNormal);
+        #ifdef PIXELATED_SHADOWS
+        // Use the two axes of the face. Keep the grid anchored to the world.
+        vec3 grid = (pPos + fract(cameraPosition)) * 16.0;
+        vec3 axis = abs(worldNormal);
+        vShadowGrid = axis.y >= max(axis.x, axis.z) ? grid.xz
+                    : axis.x > axis.z ? grid.yz : grid.xy;
+        #endif
+        #endif
         SkyTime st  = computeSkyTime(sunPosition, moonPosition, shadowLightPosition, gbufferModelViewInverse, rainStrength);
         #ifdef HELIOS_VERTEX_LIGHT
         vLightDir = st.lightDir;
@@ -205,7 +249,6 @@ void main() {
         float fogNear = (st.rainAmt > 0.0) ? mix(16.0, 9.0, st.rainAmt) : 16.0;
         vFogStartSq = isEyeInWater != 0 || max(blindness, darknessFactor) > 0.001
                     ? -1.0 : min(fogNear * fogNear, 0.49 * far * far);
-        float distanceToEye = length(pPos);
         #endif
         float ao = mix(0.35, 1.0, saturate(vanillaAO));
         float damp = 1.0;
@@ -238,14 +281,9 @@ void main() {
         }
         float ndl = dot(worldNormal, vLightDir);
         float diffuse = max(ndl, 0.0) * smoothstep(0.015, 0.11, ndl);
-        bool foliage = false;
         #ifndef TERRAIN_SOLID
-            foliage = (matId >= 10002 && matId <= 10007 && matId != 10005);
+            bool foliage = (matId >= 10002 && matId <= 10007 && matId != 10005);
             if (foliage) diffuse = saturate(ndl * 0.55 + 0.45);
-        #endif
-        #ifdef HELIOS_SHADOW_VERTEX
-        vShadowNdc = projectCaster(pPos, min(distanceToEye, shadowFadeEnd),
-                                   worldNormal, vLightDir, ndl, foliage);
         #endif
         float directAO = mix(0.65 - 0.40 * st.dayAmt, 1.0, ao);
         if (isEyeInWater == 1) direct *= submergedSun(pPos, lmCoord.y, worldNormal, st);

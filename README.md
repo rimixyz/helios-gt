@@ -36,6 +36,12 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
 
+## Overworld shadows in 1.2.0
+
+At certain sun angles, dark squares and fine stripes appeared on grass and other flat surfaces in the open. The terrain now uses the same projection as the shadow map at each vertex. The offset that prevents a face from shadowing itself adjusts to the light angle, map resolution and filter.
+
+The fix applies from **Medium** through **Ultra**, including **Shadows → Pixel edges**. Medium keeps the player's shadow, the 512 × 512 map, the 32-block range and one map lookup per shaded point. No settings changes are needed.
+
 ## The End in 1.2.0
 
 All five profiles feature a permanent eclipse, a band of violet dust and stars below the horizon. To find the eclipse, face north, turn slightly west and look about 27° up. Water reflects the same sky.

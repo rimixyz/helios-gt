@@ -19,8 +19,8 @@ float distantSunVisibility(float skyLight) {
     #endif
 }
 
-// The shadow transform is affine through projection. Only the radial
-// distortion and depth comparison need to run at screen resolution.
+// Water and moving models do not share the terrain caster triangles.
+// Keep their projection independent of the terrain vertex lookup.
 vec3 projectCaster(vec3 playerPos, float distFromPlayer, vec3 worldNormal,
                    vec3 lightDirWorld, float NdotL, bool allowBackface) {
     vec3 samplePlayerPos = playerPos;
@@ -58,14 +58,8 @@ float shadowFade(float d) {
     #endif
 }
 
-float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float fade,
-                      vec2 fragCoordXY, float skyLight, bool singleTap) {
-    const float resScale = (shadowDistance / (48.0 * shadowFocus)) * (1024.0 / float(shadowMapResolution));
-    float warp = getShadowDistortFactor(shadowNdc.xy);
-    vec2 centered = shadowNdc.xy * (0.5 / warp);
-    float depth = shadowNdc.z * 0.25 + 0.5 - (0.00028 * resScale) * warp * warp;
-    vec3 shadowCoord = vec3(centered + 0.5, depth);
-    bool outside = max(abs(centered.x), abs(centered.y)) >= 0.498 || abs(shadowNdc.z) >= 1.9996;
+float filterProjectedShadow(sampler2DShadow shadowSampler, vec3 shadowCoord, bool outside,
+                            float fade, vec2 fragCoordXY, float skyLight, bool singleTap) {
     float fallback = distantSunVisibility(skyLight);
     #if SHADOW_QUALITY == 0
         // Let the hardware filter four depth comparisons in one lookup.
@@ -102,6 +96,17 @@ float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float fade,
 
     return mix(vis, fallback, fade);
     #endif
+}
+
+float filterShadowMap(sampler2DShadow shadowSampler, vec3 shadowNdc, float fade,
+                      vec2 fragCoordXY, float skyLight, bool singleTap) {
+    const float resScale = (shadowDistance / (48.0 * shadowFocus)) * (1024.0 / float(shadowMapResolution));
+    float warp = getShadowDistortFactor(shadowNdc.xy);
+    vec2 centered = shadowNdc.xy * (0.5 / warp);
+    float depth = shadowNdc.z * 0.25 + 0.5 - (0.00028 * resScale) * warp * warp;
+    vec3 shadowCoord = vec3(centered + 0.5, depth);
+    bool outside = max(abs(centered.x), abs(centered.y)) >= 0.498 || abs(shadowNdc.z) >= 1.9996;
+    return filterProjectedShadow(shadowSampler, shadowCoord, outside, fade, fragCoordXY, skyLight, singleTap);
 }
 
 float sampleShadowMap(sampler2DShadow shadowSampler, vec3 playerPos, float distFromPlayer, vec3 worldNormal, vec3 lightDirWorld, vec2 fragCoordXY, float skyLight, bool allowBackface, bool singleTap) {

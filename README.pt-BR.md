@@ -36,6 +36,12 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
 
+## Sombras no mundo normal na 1.2.0
+
+Com o sol em certos ângulos, a grama e outras superfícies planas exibiam quadrados escuros e listras finas em áreas abertas. O terreno agora usa a mesma projeção que o mapa de sombras em cada vértice. A margem para evitar que uma face faça sombra sobre si mesma acompanha a inclinação da luz, a resolução e o filtro.
+
+A correção vale do **Médio** ao **Ultra** e também para **Sombras → Bordas pixeladas**. O Médio mantém a sombra do jogador, o mapa de 512 × 512, o alcance de 32 blocos e uma consulta ao mapa por ponto sombreado. Nenhum ajuste é necessário.
+
 ## O End na 1.2.0
 
 Nos cinco perfis, o End tem um eclipse permanente, uma faixa de poeira violeta e estrelas que continuam abaixo do horizonte. Para encontrar o eclipse, olhe para o norte, vire um pouco para oeste e erga a câmera cerca de 27°. A água reflete o mesmo céu.

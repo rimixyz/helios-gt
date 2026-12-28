@@ -26,6 +26,10 @@ uniform vec3 fogColor;
 uniform sampler2DShadow shadowtex0;
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
+in vec3 vShadowCoord;
+#ifdef PIXELATED_SHADOWS
+in vec2 vShadowGrid;
+#endif
 #endif
 
 #ifdef DIM_END
@@ -56,9 +60,6 @@ in vec3 worldNormal;
 flat in int matId;
 
 #ifdef HELIOS_VERTEX_LIGHT
-#if defined(ENABLE_SHADOWS) && !defined(PIXELATED_SHADOWS)
-in vec3 vShadowNdc;
-#endif
 in vec3 vAmbient;
 in vec3 vSunFlux;
 flat in vec3 vLightDir;
@@ -80,10 +81,40 @@ flat in vec3 vHorizonCol;
 flat in vec4 vSkyParams;
 #endif
 
+#if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS)
+#ifdef PIXELATED_SHADOWS
+// Snap the lookup to the center of the world-space pixel on this face.
+// Use the same triangle for position and depth, including on angled leaves.
+vec3 pixelShadowCoord() {
+    vec2 d = 0.5 - fract(vShadowGrid);
+    vec2 dx = dFdx(vShadowGrid);
+    vec2 dy = dFdy(vShadowGrid);
+    float det = dx.x * dy.y - dy.x * dx.y;
+    vec2 stepXY = d.x * vec2(dy.y, -dx.y) + d.y * vec2(-dy.x, dx.x);
+    stepXY *= abs(det) > 1e-10 ? 1.0 / det : 0.0;
+    return vShadowCoord + dFdx(vShadowCoord) * stepXY.x + dFdy(vShadowCoord) * stepXY.y;
+}
+#endif
+
+float terrainShadow(vec3 coord, float fade) {
+    vec3 edge = abs(coord - 0.5);
+    bool outside = max(edge.x, edge.y) >= 0.498 || edge.z >= 0.4999;
+    return filterProjectedShadow(shadowtex0, coord, outside, fade, gl_FragCoord.xy, lmCoord.y, false);
+}
+#endif
+
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 fragColor;
 
 void main() {
+    #if defined(DIM_OVERWORLD) && defined(ENABLE_SHADOWS)
+        #ifdef PIXELATED_SHADOWS
+        // Screen derivatives must be evaluated before alpha discard.
+        vec3 lookup = pixelShadowCoord();
+        #else
+        vec3 lookup = vShadowCoord;
+        #endif
+    #endif
     vec4 tex = texture(gtexture, texCoord);
     #if !defined(TERRAIN_SOLID) && !defined(HELIOS_VERTEX_FOG)
     if (tex.a < alphaTestRef) discard;
@@ -119,23 +150,16 @@ void main() {
 
     #ifdef HELIOS_VERTEX_LIGHT
         #ifdef ENABLE_SHADOWS
-            float vis;
-            #ifdef PIXELATED_SHADOWS
-            bool foliage = (matId >= 10002 && matId <= 10007 && matId != 10005);
-            vis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, vLightDir,
-                                  gl_FragCoord.xy, lmCoord.y, foliage, false);
-            #else
             // Sun flux is already zero on unlit faces. At the far edge,
-            // filterShadowMap fades to the same lightmap estimate.
+            // terrainShadow fades to the same lightmap estimate.
             #ifdef TERRAIN_SOLID
             const float minimumFlux = 0.0001 * SHADOW_STRENGTH;
             #else
             const float minimumFlux = 0.0001;
             #endif
-            vis = distantSunVisibility(lmCoord.y);
+            float vis = distantSunVisibility(lmCoord.y);
             if (distSq < shadowFadeEnd * shadowFadeEnd && vSunFlux.g > minimumFlux)
-                vis = filterShadowMap(shadowtex0, vShadowNdc, shadowFadeSquared(distSq), gl_FragCoord.xy, lmCoord.y, false);
-            #endif
+                vis = terrainShadow(lookup, shadowFadeSquared(distSq));
         #else
             float vis = smoothstep(0.60, 0.94, lmCoord.y);
         #endif
@@ -216,29 +240,26 @@ void main() {
         st.sunsetAmt = vSkyParams.z;
         st.rainAmt   = vSkyParams.w;
 
-        float shadowVis = 1.0;
-        #ifdef TERRAIN_SOLID
-            bool allowShadowBackface = false;
-        #else
-            // Jungle leaf overdraw optimizer:
-            // - Ground/cross plants keep backface shadows (for backlit grass/flowers)
-            // - Leaf cubes ONLY sample back-facing shadows when actually looking toward the sun (for backlit SSS)!
-            //   Looking sideways/away from sun skips ~50% of all overdrawn leaf shadow fetches!
+        float shadowVis;
+        #ifdef ENABLE_SHADOWS
+            #ifdef TERRAIN_SOLID
+            const bool allowShadowBackface = false;
+            #else
+            // Keep backlit plants, but only test leaf backs when facing the sun.
             bool isLeaves = (matId == 10002);
             bool isPlant  = (matId == 10003 || matId == 10004 || matId == 10006 || matId == 10007);
             bool allowShadowBackface = isPlant || (isLeaves && dot(worldDir, st.lightDir) > 0.18);
-        #endif
-        #ifdef ENABLE_SHADOWS
-            #ifndef TERRAIN_SOLID
-                // Distant multi-layer jungle canopies (>65% shadowDistance) use fast skylight fallback -> huge jungle FPS win!
-                if (isLeaves && dist > shadowDistance * 0.65) {
-                    shadowVis = smoothstep(0.55, 0.92, lmCoord.y);
-                } else {
-                    shadowVis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, st.lightDir, gl_FragCoord.xy, lmCoord.y, allowShadowBackface, false);
-                }
-            #else
-                shadowVis = sampleShadowMap(shadowtex0, playerPos, dist, wNorm, st.lightDir, gl_FragCoord.xy, lmCoord.y, false, false);
+            if (isLeaves && dist > shadowDistance * 0.65) {
+                shadowVis = smoothstep(0.55, 0.92, lmCoord.y);
+            } else
             #endif
+            if (lmCoord.y <= 0.14 || (!allowShadowBackface && dot(wNorm, st.lightDir) <= 0.015)) {
+                shadowVis = 0.0;
+            } else if (dist >= shadowFadeEnd) {
+                shadowVis = distantSunVisibility(lmCoord.y);
+            } else {
+                shadowVis = terrainShadow(lookup, shadowFade(dist));
+            }
         #else
             shadowVis = smoothstep(0.55, 0.94, lmCoord.y);
         #endif

@@ -38,11 +38,14 @@ vec3 viewDirToWorld(vec3 viewDir, mat4 modelViewInv) {
     return normalize(mat3(modelViewInv) * viewDir);
 }
 
+const float shadowWarpBase = 0.18 * shadowFocus;
+const float shadowWarpSlope = 0.82;
+
 float getShadowDistortFactor(vec2 shadowNdcXY) {
     float r = length(shadowNdcXY);
     // Extend the outer part only. The two lines meet at eight blocks
     // in the default 32-block projection and the rim still maps to 1.
-    float inner = 0.18 * shadowFocus + 0.82 * r;
+    float inner = shadowWarpBase + shadowWarpSlope * r;
     float outer = 1.0 + (1.06 - 0.24 * shadowFocus) * (r - 1.0);
     return max(inner, outer);
 }
