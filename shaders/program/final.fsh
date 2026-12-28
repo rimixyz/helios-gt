@@ -10,7 +10,7 @@ const int colortex0Format = R11F_G11F_B10F;
 const int colortex4Format = R11F_G11F_B10F;
 const int colortex5Format = R11F_G11F_B10F;
 */
-#if defined(DIM_OVERWORLD) && defined(FAST_SKY)
+#if defined(DIM_NETHER) || (defined(DIM_OVERWORLD) && defined(FAST_SKY))
 // prepare covers every pixel before the first blended draw.
 const bool colortex0Clear = false;
 #else

@@ -36,6 +36,27 @@ Each level builds on the previous one. Switching profiles preserves your exposur
 | **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
 | **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
 
+## The Nether in 1.2.0
+
+The five biomes have distinct colors. Fog shifts gradually between the amber of the wastes, the deep red of the Crimson Forest, the teal of the Warped Forest, the blue of the Soul Sand Valley and the violet gray of the deltas. Light is strongest at the horizon and fades toward the ceiling.
+
+- **Lava and fire.** The animated texture reveals hotter streaks between darker patches. Minecraft’s block light controls the warm bounce beneath overhangs. This approximation also responds to other light sources.
+- **Fog and sun rays → Distance fog** includes drifting ash near lava level. Adjust **Fog density** to control visibility. **Horizon fade** remains independent. Lava immersion and darkness effects retain their own visibility limits.
+- **Performance.** Drawing the background before terrain saves a full-screen copy. Terrain and creatures compute fog and ambient light at vertices. Medium interpolates local light. High and above still calculate local light per pixel. All presets retain their resolution and range.
+
+Median GPU time in ms in synthetic OpenGL scenes on a GeForce GT 710, **Medium**, 1360 × 697. Each scene used 101 samples per version after warm-up, the same moving camera and interleaved runs. Lower is better.
+
+| Scene | 1.1.2 public | 1.2.0 before the Nether update | 1.2.0 current |
+| --- | ---: | ---: | ---: |
+| Nether Wastes | 5.20 | 4.91 | 3.17 |
+| Crimson Forest | 6.27 | 5.86 | 3.73 |
+| Warped Forest | 6.19 | 5.78 | 3.74 |
+| Soul Sand Valley | 5.23 | 4.91 | 3.19 |
+| Basalt Deltas | 5.05 | 4.81 | 3.10 |
+| Lava lake | 2.80 | 3.06 | 1.63 |
+
+Median GPU time, P95 and P99 fell in all 12 simulated scenes against both references in this run. Minecraft FPS and frame pacing still need in-game measurements.
+
 ## Overworld shadows in 1.2.0
 
 At certain sun angles, dark squares and fine stripes appeared on grass and other flat surfaces in the open. The terrain now uses the same projection as the shadow map at each vertex. The offset that prevents a face from shadowing itself adjusts to the light angle, map resolution and filter.

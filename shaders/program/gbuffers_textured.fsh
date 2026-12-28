@@ -16,6 +16,9 @@ uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 uniform ivec2 eyeBrightnessSmooth;
 uniform vec3 fogColor;
+#ifdef DIM_NETHER
+uniform vec3 cameraPosition;
+#endif
 #ifdef DIM_END
 uniform float endFlashIntensity;
 #endif
@@ -76,9 +79,10 @@ void main() {
         col = applyOverworldFog(col, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
         fragColor = vec4(sanitizeHDR(col), tex.a);
     #elif defined(DIM_NETHER)
-        vec3 fogLin = toLinear(fogColor);
+        vec3 haze = netherHaze(fogColor);
         vec3 col = albedo * (0.55 + computeArtificialLight(lmCoord.x, playerPos, vec3(0.0, 1.0, 0.0), heldBlockLightValue, heldBlockLightValue2, frameTimeCounter));
-        col = applyNetherFog(col, dist, far, fogLin, blindness, darknessFactor);
+        vec4 mist = netherMist(playerPos, cameraPosition.y, far, haze, isEyeInWater, max(blindness, darknessFactor));
+        col = col * mist.a + mist.rgb;
         fragColor = vec4(sanitizeHDR(col), tex.a);
     #else
         vec3 col = albedo * (0.65 + computeArtificialLight(lmCoord.x, playerPos, vec3(0.0, 1.0, 0.0), heldBlockLightValue, heldBlockLightValue2, frameTimeCounter));

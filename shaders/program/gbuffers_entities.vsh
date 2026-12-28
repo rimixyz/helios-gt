@@ -25,6 +25,18 @@ flat out vec3 vHorizonCol;
 flat out vec4 vSkyParams;
 #endif
 
+#ifdef DIM_NETHER
+uniform vec3 fogColor;
+uniform float nightVision;
+uniform float far;
+uniform float blindness;
+uniform float darknessFactor;
+out vec3 vNetherLight;
+out vec4 vNetherFog;
+uniform vec3 cameraPosition;
+uniform int isEyeInWater;
+#endif
+
 #ifdef DIM_END
 #include "/lib/lighting.glsl"
 uniform float nightVision;
@@ -50,6 +62,15 @@ void main() {
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
+    #endif
+
+    #ifdef DIM_NETHER
+        vec3 haze = netherHaze(fogColor);
+        vNetherFog = netherMist(playerPos, cameraPosition.y, far, haze, isEyeInWater, max(blindness, darknessFactor));
+        vNetherLight = netherIrradiance(worldNormal, 1.0, lmCoord.x, haze, nightVision);
+        // Pick up the biome color on grazing edges, without a screen outline.
+        float rim = 1.0 - saturate(abs(dot(vNorm, safeNormalize(vPos.xyz, vNorm))));
+        vNetherFog.rgb += haze * (0.13 * rim * rim * vNetherFog.a);
     #endif
 
     #ifdef DIM_END

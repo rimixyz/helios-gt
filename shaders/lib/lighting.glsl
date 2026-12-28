@@ -345,22 +345,35 @@ vec3 shadeOverworldSurface(
     return lit;
 }
 
-// --- Nether Surface Shading ---
-vec3 shadeNetherSurface(vec3 albedoLinear, vec3 worldNormal, vec3 playerPos, vec2 lmCoord, float vanillaAO, int matId, vec3 vanillaFogLinear, int held1, int held2, float nightVis, float timeSec) {
-    float hemi = worldNormal.y * 0.5 + 0.5;
-    vec3 lavaBounce = vec3(0.42, 0.14, 0.05);
-    vec3 topAmb     = max(vanillaFogLinear * 0.65, vec3(0.14, 0.07, 0.06));
-    vec3 ambient    = mix(lavaBounce, topAmb, hemi) * 0.65 + vec3(0.06, 0.035, 0.03);
-    vec3 artLight   = computeArtificialLight(lmCoord.x, playerPos, worldNormal, held1, held2, timeSec);
-    float aoAmt     = mix(0.40, 1.0, saturate(vanillaAO));
+#ifdef DIM_NETHER
+#include "/lib/nether.glsl"
 
-    vec3 lit = albedoLinear * ((ambient + vec3(0.45) * nightVis) * aoAmt + artLight);
-    if (isLamp(matId)) lit = lampEmission(lit, albedoLinear, matId);
+vec3 netherEmission(vec3 lit, vec3 albedo, int id) {
+    #ifdef COLORED_LAMPS
+    if (id == 10010) {
+        // Lava, fire and magma share this family. The animated texture
+        // supplies both the cooler crust and the hottest golden channels.
+        float heat = saturate(albedo.g * 1.55);
+        float core = smoothstep(0.13, 0.77, albedo.r);
+        vec3 molten = vec3(1.55, 0.063, 0.003) + vec3(2.36, 0.65, 0.028) * heat;
+        molten += vec3(1.1, 0.64, 0.185) * (heat * heat * heat);
+        return mix(lit, molten * albedo.r, core);
+    }
+    #endif
+    if (isLamp(id)) return lampEmission(lit, albedo, id);
     #ifdef EMISSIVE_ORES
-    else if (matId == 10012) lit += albedoLinear * 0.85;
+    if (id == 10012) return lit + albedo * 0.85;
     #endif
     return lit;
 }
+
+vec3 shadeNetherSurface(vec3 albedo, vec3 normal, vec3 pos, vec2 lightmap, float ao,
+                        int id, vec3 haze, int held1, int held2, float nightVis, float timeSec) {
+    vec3 light = netherIrradiance(normal, ao, lightmap.x, haze, nightVis);
+    light += computeArtificialLight(lightmap.x, pos, normal, held1, held2, timeSec);
+    return netherEmission(albedo * light, albedo, id);
+}
+#endif
 
 #ifdef DIM_END
 // The eclipse lights the upper faces. A dim violet fill separates the

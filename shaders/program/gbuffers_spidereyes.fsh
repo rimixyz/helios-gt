@@ -12,6 +12,9 @@ uniform float far;
 uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
 uniform vec3 fogColor;
+#ifdef DIM_NETHER
+uniform vec3 cameraPosition;
+#endif
 #ifdef DIM_END
 uniform float endFlashIntensity;
 #endif
@@ -52,7 +55,8 @@ void main() {
         float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
         col = applyOverworldFog(col, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
     #elif defined(DIM_NETHER)
-        col = applyNetherFog(col, dist, far, toLinear(fogColor), blindness, darknessFactor);
+        vec4 mist = netherMist(playerPos, cameraPosition.y, far, netherHaze(fogColor), isEyeInWater, max(blindness, darknessFactor));
+        col = col * mist.a + mist.rgb;
     #else
         col = applyEndFog(col, dist, far, endFlashIntensity, blindness, darknessFactor);
     #endif

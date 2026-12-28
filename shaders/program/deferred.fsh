@@ -3,7 +3,7 @@
 
 #include "/lib/settings.glsl"
 #include "/lib/common.glsl"
-#ifdef HELIOS_SKY_FIRST
+#if defined(HELIOS_SKY_FIRST) && defined(DIM_OVERWORLD)
 flat in vec3 vSunDisc;
 flat in vec3 vHaloTint;
 flat in vec3 vRimTint;
@@ -34,6 +34,9 @@ flat in vec3 vEndFlashDir;
 
 in vec2 texCoord;
 in vec3 vWorldRay;
+#ifdef DIM_NETHER
+flat in vec3 vNetherHaze;
+#endif
 #ifdef DIM_OVERWORLD
 flat in vec3 vSunDir;
 flat in vec3 vMoonDir;
@@ -45,7 +48,7 @@ flat in vec3 vCloudDark;
 flat in vec4 vSkyParams;
 #endif
 
-#if defined(HELIOS_SKY_FIRST) && defined(FAST_SKY) && CLOUD_STYLE == 1
+#if defined(DIM_OVERWORLD) && defined(HELIOS_SKY_FIRST) && defined(FAST_SKY) && CLOUD_STYLE == 1
 #define HELIOS_CLOUD_PREFETCH
 #endif
 #include "/lib/sky.glsl"
@@ -78,7 +81,7 @@ void main() {
     #endif
     vec3 worldDir = normalize(vWorldRay);
 
-    #if defined(HELIOS_SKY_FIRST) && defined(FAST_SKY)
+    #if defined(DIM_OVERWORLD) && defined(HELIOS_SKY_FIRST) && defined(FAST_SKY)
     // Skip celestial lighting below the horizon and night effects in daylight.
     if (isEyeInWater == 0 && max(blindness, darknessFactor) < 0.001) {
         // No stars or clouds below the horizon. Outside twilight only
@@ -191,14 +194,18 @@ void main() {
             }
         }
     #elif defined(DIM_NETHER)
-        sky = computeNetherSky(worldDir, toLinear(fogColor));
+        sky = isEyeInWater == 2 ? netherLavaFog : netherBackdrop(vNetherHaze, worldDir.y);
     #else
         sky = computeEndSky(worldDir, frameTimeCounter, endFlashIntensity, vEndFlashDir);
     #endif
 
     float darkEffect = max(blindness, darknessFactor);
     if (darkEffect > 0.001) {
+        #ifdef DIM_NETHER
+        sky = mix(sky, vec3(0.004, 0.002, 0.002), saturate(darkEffect));
+        #else
         sky = mix(sky, vec3(0.004, 0.004, 0.008), saturate(darkEffect));
+        #endif
     }
 
     outColor = vec4(max(sky, vec3(0.0)), 1.0);

@@ -220,7 +220,7 @@ value.CLOUD_BRIGHTNESS.1.40=140%
 
 screen.ATMOSPHERE=Névoa e raios de sol
 option.ATMOSPHERIC_FOG=Névoa distante
-option.ATMOSPHERIC_FOG.comment=Suaviza o contraste do terreno distante. A intensidade varia com a altitude e a chuva.
+option.ATMOSPHERIC_FOG.comment=Suaviza o contraste do terreno distante. No Nether, inclui as cinzas em suspensão perto dos lagos de lava.
 option.BORDER_FOG=Névoa no horizonte
 option.BORDER_FOG.comment=Esconde a borda dos chunks carregados. Útil com distâncias de renderização curtas.
 option.FOG_DENSITY=Densidade
@@ -288,7 +288,7 @@ option.SSR_STEPS.comment=Mais passos melhoram o rastreamento dos reflexos da cen
 
 screen.TERRAIN=Terreno e vegetação
 option.FAST_TERRAIN=Terreno rápido
-option.FAST_TERRAIN.comment=Interpola a luz local no End. No mundo normal, chão molhado ou luz nas folhas mantêm o cálculo detalhado.
+option.FAST_TERRAIN.comment=Interpola a luz local no Nether e no End. No mundo normal, chão molhado ou luz nas folhas mantêm o cálculo detalhado.
 option.WET_GROUND_RAIN=Chão molhado
 option.WET_GROUND_RAIN.comment=Escurece o solo exposto e dá brilho à superfície durante a chuva. Ativa a iluminação detalhada.
 option.FOLIAGE_SSS=Luz nas folhas

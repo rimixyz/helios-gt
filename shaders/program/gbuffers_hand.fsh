@@ -59,7 +59,7 @@ void main() {
         vec3 fill = vec3(0.032, 0.035, 0.042) * (CAVE_BRIGHTNESS / 0.12);
         fragColor = vec4(sanitizeHDR(max(lit, albedoLinear * fill)), tex.a);
     #elif defined(DIM_NETHER)
-        vec3 lit = shadeNetherSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, item, toLinear(fogColor), heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
+        vec3 lit = shadeNetherSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, item, netherHaze(fogColor), heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #else
         vec3 lit = shadeEndSurface(albedoLinear, wNorm, vec3(0.0), lmCoord, 1.0, item, heldBlockLightValue, heldBlockLightValue2, nightVision, endFlashIntensity, frameTimeCounter);

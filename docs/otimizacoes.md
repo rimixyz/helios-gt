@@ -12,6 +12,76 @@ no início. Mantenha o histórico mesmo se uma atualização posterior substitui
   Informe quais dados faltam. Evite atribuir a um único efeito o resultado de várias alterações.
 - **Decisão** — adotada, descartada ou inconclusiva. Explique o motivo e quando valeria repetir.
 
+## 1.2.0 em desenvolvimento · Atmosfera e iluminação do Nether
+
+**Hipótese.** O fundo copiava a cena e consultava a profundidade depois do terreno até
+diante de uma parede. Desenhá-lo uma vez em `prepare` permite dispensar a limpeza de cor
+e a cópia em `deferred`. Interpolar a névoa e a luz ambiente do terreno e das criaturas
+também reduz o trabalho por pixel. O Médio calcula a luz local do terreno nos vértices.
+O Alto, o Muito Alto e o Ultra mantêm esse cálculo por pixel.
+
+**Imagem.** O teto escuro e o horizonte compartilham a curva usada na névoa distante.
+O Iris suaviza o peso dos biomas. Uma camada de cinzas se move perto do nível da lava.
+A textura de lava, fogo e magma separa crosta e regiões quentes. A luz dos blocos modula
+o reflexo sob saliências. É uma aproximação que também responde a outras fontes.
+A resolução, os perfis e o alcance permanecem iguais.
+
+**Método.** OpenGL na GeForce GT 710, driver 456.71, perfil Médio, 1360 × 697. Cenas
+sintéticas com texturas de teste e valores de bioma simulados. A câmera gira no mesmo
+percurso em cada versão. Cinco quadros de aquecimento, ordem intercalada aleatória e
+101 amostras por versão e cena. Valores em ms de GPU na ordem **1.1.2 pública / 1.2.0
+antes da revisão do Nether / 1.2.0 com a revisão**. As referências são `3529916` e
+`8a6c035`. A árvore de shaders da revisão é `e5f042b1e5`. Prefixos SHA-256 dos pacotes
+na mesma ordem da tabela, `a80b0c82cf14`, `544dedf6ab30` e `ffffdfc30cb5`.
+
+| Cena | Mediana | P95 | P99 |
+| --- | ---: | ---: | ---: |
+| Desertos do Nether | 5,20 / 4,91 / 3,17 | 5,46 / 5,20 / 3,60 | 7,49 / 7,52 / 5,20 |
+| Floresta Carmesim | 6,27 / 5,86 / 3,73 | 6,61 / 6,28 / 3,94 | 6,71 / 6,32 / 4,07 |
+| Floresta Distorcida | 6,19 / 5,78 / 3,74 | 6,52 / 6,22 / 3,98 | 6,62 / 6,28 / 4,07 |
+| Vale das Almas | 5,23 / 4,91 / 3,19 | 5,54 / 5,18 / 3,47 | 7,83 / 6,52 / 5,25 |
+| Deltas de Basalto | 5,05 / 4,81 / 3,10 | 5,35 / 5,03 / 3,37 | 5,48 / 5,09 / 3,46 |
+| Lago de lava | 2,80 / 3,06 / 1,63 | 3,09 / 3,36 / 1,86 | 4,48 / 4,71 / 2,40 |
+| Cascata de lava | 2,99 / 3,28 / 1,76 | 3,24 / 3,39 / 2,03 | 3,26 / 3,52 / 2,05 |
+| Tocha na mão | 3,25 / 3,20 / 1,76 | 3,64 / 3,61 / 2,00 | 3,91 / 3,78 / 2,41 |
+| Criaturas | 3,89 / 3,80 / 2,58 | 4,45 / 4,32 / 3,22 | 4,75 / 6,24 / 4,49 |
+| Parede próxima | 3,16 / 3,08 / 1,82 | 3,65 / 3,50 / 1,99 | 4,13 / 4,05 / 2,05 |
+| Fundo | 1,48 / 1,48 / 1,10 | 1,52 / 1,51 / 1,16 | 1,68 / 1,68 / 1,35 |
+| Imersão na lava | 5,38 / 5,06 / 2,61 | 5,92 / 5,60 / 3,07 | 6,22 / 5,66 / 3,13 |
+
+**Repetição.** Com 117 amostras por cena em ordem inversa e uma segunda cópia da versão
+anterior como controle, a diferença entre as medianas das cópias ficou abaixo de 0,6%.
+Nas cinco cenas de bioma, o tempo mediano caiu de 35,1% a 36,3% na primeira rodada e de
+33,9% a 35,8% na segunda em relação à revisão anterior. Mediana, P95 e P99 diminuíram
+nas 12 cenas contra as duas referências em ambas as rodadas. Os resultados refletem
+o conjunto das mudanças.
+
+**Geometria e cinzas.** Com 73.600 faces adicionais, comparei duas ondas calculadas
+nos vértices a uma leitura de textura de ruído por vértice. Em 37 amostras, as ondas
+tiveram a menor mediana em sete de oito cenas. Na cena elevada, 5,99 contra 5,97 ms.
+Mantive as ondas pela consistência sob carga e por dispensarem a leitura. Vale testar
+outra textura se o movimento ficar repetitivo no jogo.
+
+No ZIP final, repeti a carga de geometria com 51 e 111 amostras. Nos desertos, o P99
+da primeira rodada foi alto nas duas versões, 18,15 e 14,64 ms. Na segunda ficou em
+7,62 e 6,32 ms. As reduções de mediana nessa segunda rodada foram de 16,1% nos desertos,
+19,6% na Floresta Distorcida, 12,6% na parede e 11,3% nas criaturas. P95 e P99 também
+caíram nas quatro cenas em ambas as rodadas.
+
+**Controles.** Nos perfis Baixo, Alto, Muito Alto e Ultra, conferi desertos, Floresta
+Distorcida, Vale das Almas, lago e criaturas com 31 amostras por versão. A mediana e
+os dois percentis caíram nas 20 comparações com a revisão anterior. A amostra curta
+serve de triagem. No Médio, seis cenas com efeitos opcionais desligados e sem
+`CUSTOM_IMAGES` também apresentaram tempos menores em 71 amostras. Os 97 programas
+compilaram e vincularam nos cinco perfis, com e sem a macro desse recurso. No mundo
+normal e no End, 42 comparações no Médio e no Ultra coincidiram byte a byte antes e
+depois do mapeamento de tons.
+
+**Decisão.** Manter na versão de teste. Falta medir os FPS e os tempos de quadro do jogo
+completo e conferir no Iris as transições entre biomas, a entrada em lava, o efeito de
+escuridão e as cores em movimento. O teste injeta os valores dos biomas. Sem os
+identificadores do Iris, a cor nativa só aproxima parte da variação entre regiões.
+
 ## 1.2.0 em desenvolvimento · Quadrados e listras nas sombras do terreno
 
 **Causa e correção.** O mapa de sombras distorcia as posições nos vértices. O terreno aplicava

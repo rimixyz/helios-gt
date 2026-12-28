@@ -66,6 +66,21 @@ uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 #endif
 
+#ifdef DIM_NETHER
+#include "/lib/lighting.glsl"
+uniform vec3 fogColor;
+uniform float nightVision;
+uniform float far;
+uniform float blindness;
+uniform float darknessFactor;
+out vec3 vNetherLight;
+out vec4 vNetherFog;
+#ifdef FAST_TERRAIN
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+#endif
+#endif
+
 #ifdef DIM_END
 #include "/lib/lighting.glsl"
 #ifdef FAST_TERRAIN
@@ -314,6 +329,22 @@ void main() {
         vHorizonCol = getHorizonColor(st);
         vSkyParams  = vec4(st.sunHeight, st.dayAmt, st.sunsetAmt, st.rainAmt);
         #endif
+    #endif
+
+    #ifdef DIM_NETHER
+    vec3 haze = netherHaze(fogColor);
+    float dark = max(blindness, darknessFactor);
+    vNetherFog = netherMist(pPos, cameraPosition.y, far, haze, isEyeInWater, dark);
+    #ifdef ATMOSPHERIC_FOG
+    if (isEyeInWater != 2)
+        netherAsh(vNetherFog, cameraPosition + pPos, haze, lmCoord.x, frameTimeCounter, dark);
+    #endif
+    vNetherFog.rgb += netherScatter(haze, lmCoord.x, worldNormal) * vNetherFog.a;
+    vNetherLight = netherIrradiance(worldNormal, vanillaAO, lmCoord.x, haze, nightVision);
+    #ifdef FAST_TERRAIN
+    vNetherLight += computeArtificialLight(lmCoord.x, pPos, worldNormal,
+                                          heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+    #endif
     #endif
 
     #ifdef DIM_END

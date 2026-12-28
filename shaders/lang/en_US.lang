@@ -220,7 +220,7 @@ value.CLOUD_BRIGHTNESS.1.40=140%
 
 screen.ATMOSPHERE=Fog and sun rays
 option.ATMOSPHERIC_FOG=Distance fog
-option.ATMOSPHERIC_FOG.comment=Softens distant terrain. Strength varies with height and rain.
+option.ATMOSPHERIC_FOG.comment=Softens distant terrain. In the Nether, includes suspended ash near the lava lakes.
 option.BORDER_FOG=Horizon fade
 option.BORDER_FOG.comment=Hides the edge of loaded chunks. Useful at short render distances.
 option.FOG_DENSITY=Fog density
@@ -288,7 +288,7 @@ option.SSR_STEPS.comment=More steps improve scene reflection tracing and can low
 
 screen.TERRAIN=Terrain and foliage
 option.FAST_TERRAIN=Fast terrain
-option.FAST_TERRAIN.comment=Interpolates local light in the End. In the Overworld, wet ground or leaf lighting keeps detailed shading.
+option.FAST_TERRAIN.comment=Interpolates local light in the Nether and the End. In the Overworld, wet ground or leaf lighting keeps detailed shading.
 option.WET_GROUND_RAIN=Wet ground
 option.WET_GROUND_RAIN.comment=Darkens exposed ground and adds a sheen when it rains. Enables detailed lighting.
 option.FOLIAGE_SSS=Leaf lighting

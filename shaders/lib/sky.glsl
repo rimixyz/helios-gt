@@ -294,7 +294,7 @@ vec3 solarGlow(float sc, float horizonFactor, float sunset) {
     return mix(vec3(1.35, 0.92, 0.54), vec3(1.88, 0.86, 0.43), sunset) * glow;
 }
 
-#ifdef HELIOS_SKY_FIRST
+#if defined(HELIOS_SKY_FIRST) && defined(DIM_OVERWORLD)
 vec3 daylightDiscAndHalo(float sc, float horizonFactor) {
     float s2 = sc * sc;
     float s4 = s2 * s2;
@@ -348,7 +348,7 @@ vec3 computeOverworldSky(vec3 worldDir, SkyTime st, vec3 zenith, vec3 horizon, v
     // stars are fully faded out, so both sides use the same visible terms.
     if (st.sunHeight >= 0.06) {
         float sc = saturate(dot(worldDir, st.sunDir));
-        #ifdef HELIOS_SKY_FIRST
+        #if defined(HELIOS_SKY_FIRST) && defined(DIM_OVERWORLD)
         sky += daylightDiscAndHalo(sc, horizonFactor) * horizonVis;
         #else
         sky += solarGlow(sc, horizonFactor, st.sunsetAmt) * (horizonVis * sunHaloFade);
@@ -527,25 +527,9 @@ vec3 applyOverworldFog(
     return color * layer.a + layer.rgb;
 }
 
-// --- Nether Sky & Fog ---
-vec3 computeNetherSky(vec3 worldDir, vec3 vanillaFogLinear) {
-    float h = saturate(worldDir.y * 0.5 + 0.5);
-    vec3 lowCol  = max(vanillaFogLinear * 1.15, vec3(0.18, 0.045, 0.02));
-    vec3 highCol = max(vanillaFogLinear * 0.55, vec3(0.06, 0.018, 0.012));
-    return mix(lowCol, highCol, h);
-}
-
-vec3 applyNetherFog(vec3 color, float dist, float farPlane, vec3 vanillaFogLinear, float blindnessAmt, float darknessAmt) {
-    vec3 nFog = max(vanillaFogLinear * 1.05, vec3(0.14, 0.035, 0.018));
-    float d = 1.0 - exp(-dist * 0.011 * FOG_DENSITY);
-    float border = smoothstep(farPlane * 0.60, farPlane * 0.98, dist);
-    vec3 result = mix(color, nFog, saturate(max(d * 0.85, border)));
-    float darkEffect = max(blindnessAmt, darknessAmt);
-    if (darkEffect > 0.001) {
-        result = mix(result, vec3(0.004, 0.002, 0.002), saturate(smoothstep(2.0, 12.0, dist) * darkEffect));
-    }
-    return result;
-}
+#ifdef DIM_NETHER
+#include "/lib/nether.glsl"
+#endif
 
 // The End - match the atmospheric falloff to the distant sky. Keep
 // the void dark and the flash contribution to distant fog very small.

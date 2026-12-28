@@ -15,7 +15,7 @@ uniform mat4 gbufferProjectionInverse;
 uniform int isEyeInWater;
 uniform float nightVision;
 uniform ivec2 eyeBrightnessSmooth;
-#ifdef HELIOS_SKY_FIRST
+#if defined(HELIOS_SKY_FIRST) && defined(DIM_OVERWORLD)
 uniform float frameTimeCounter;
 uniform vec3 cameraPosition;
 flat out vec3 vSunDisc;
@@ -33,6 +33,10 @@ flat out float vUnderground;
 
 out vec2 texCoord;
 out vec3 vWorldRay;
+#ifdef DIM_NETHER
+uniform vec3 fogColor;
+flat out vec3 vNetherHaze;
+#endif
 #ifdef DIM_OVERWORLD
 flat out vec3 vSunDir;
 flat out vec3 vMoonDir;
@@ -50,6 +54,9 @@ flat out vec3 vEndFlashDir;
 #endif
 
 void main() {
+    #ifdef DIM_NETHER
+    vNetherHaze = isEyeInWater == 2 ? netherLavaFog : netherHaze(fogColor);
+    #endif
     #ifdef DIM_END
     vEndFlashDir = safeNormalize(mat3(gbufferModelViewInverse) * endFlashPosition, vec3(0.0));
     #endif
@@ -68,7 +75,7 @@ void main() {
         vZenithCol  = getZenithColor(st);
         vHorizonCol = getHorizonColor(st);
         getCloudColors(st, vCloudLit, vCloudDark);
-        #ifdef HELIOS_SKY_FIRST
+        #if defined(HELIOS_SKY_FIRST) && defined(DIM_OVERWORLD)
         float storm = saturate(thunderStrength) * st.rainAmt;
         float haloVis = saturate(1.0 - st.rainAmt * 1.15) * (1.0 - storm);
         float discVis = saturate(1.0 - st.rainAmt * 1.45);

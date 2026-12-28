@@ -36,6 +36,27 @@ Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perde
 | **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
 | **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
 
+## O Nether na 1.2.0
+
+As cinco regiões ganharam cores próprias. A névoa passa aos poucos do âmbar dos desertos ao vinho da Floresta Carmesim, ao verde-azulado da Floresta Distorcida, ao azul do Vale das Almas ou ao cinza-violeta dos deltas. A luz é mais intensa junto ao horizonte e diminui em direção ao teto.
+
+- **Lava e fogo.** A animação da textura revela as partes mais quentes entre as áreas escuras. A luz que o jogo calcula em cada bloco controla o reflexo quente sob saliências. Essa aproximação também responde a outras fontes de luz.
+- **Névoa e raios de sol → Névoa distante** inclui uma camada de cinzas em movimento perto do nível da lava. Ajuste **Densidade** para controlar a visibilidade. A **Névoa no horizonte** continua independente. A imersão na lava e os efeitos de escuridão mantêm seus próprios limites de visão.
+- **Desempenho.** O fundo é desenhado antes do terreno, evitando uma cópia da imagem inteira. O terreno e as criaturas calculam a névoa e a luz ambiente nos vértices. O Médio mantém a luz local interpolada. O Alto e os perfis superiores calculam a luz local por pixel. Nenhum perfil perdeu resolução ou alcance.
+
+Tempo mediano de GPU em ms em cenas sintéticas OpenGL, GeForce GT 710, perfil **Médio**, 1360 × 697. Foram 101 amostras por versão e cena após aquecimento, com a mesma câmera em movimento e ordem alternada. Menor é melhor.
+
+| Cena | 1.1.2 pública | 1.2.0 antes da revisão do Nether | 1.2.0 atual |
+| --- | ---: | ---: | ---: |
+| Desertos do Nether | 5,20 | 4,91 | 3,17 |
+| Floresta Carmesim | 6,27 | 5,86 | 3,73 |
+| Floresta Distorcida | 6,19 | 5,78 | 3,74 |
+| Vale das Almas | 5,23 | 4,91 | 3,19 |
+| Deltas de Basalto | 5,05 | 4,81 | 3,10 |
+| Lago de lava | 2,80 | 3,06 | 1,63 |
+
+O tempo mediano de GPU, o P95 e o P99 caíram nas 12 cenas simuladas em relação às duas referências nessa rodada. Os FPS e a regularidade dos quadros no Minecraft ainda precisam de medição no jogo.
+
 ## Sombras no mundo normal na 1.2.0
 
 Com o sol em certos ângulos, a grama e outras superfícies planas exibiam quadrados escuros e listras finas em áreas abertas. O terreno agora usa a mesma projeção que o mapa de sombras em cada vértice. A margem para evitar que uma face faça sombra sobre si mesma acompanha a inclinação da luz, a resolução e o filtro.

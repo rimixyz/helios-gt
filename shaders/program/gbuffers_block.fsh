@@ -92,9 +92,10 @@ void main() {
         lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #elif defined(DIM_NETHER)
-        vec3 fogLin = toLinear(fogColor);
-        vec3 lit = shadeNetherSurface(albedoLinear, wNorm, playerPos, lmCoord, 1.0, blockEntityId, fogLin, heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
-        lit = applyNetherFog(lit, dist, far, fogLin, blindness, darknessFactor);
+        vec3 haze = netherHaze(fogColor);
+        vec3 lit = shadeNetherSurface(albedoLinear, wNorm, playerPos, lmCoord, 1.0, blockEntityId, haze, heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
+        vec4 mist = netherMist(playerPos, cameraPosition.y, far, haze, isEyeInWater, max(blindness, darknessFactor));
+        lit = lit * mist.a + mist.rgb;
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #else
         vec3 lit = shadeEndSurface(albedoLinear, wNorm, playerPos, lmCoord, 1.0, blockEntityId, heldBlockLightValue, heldBlockLightValue2, nightVision, endFlashIntensity, frameTimeCounter);

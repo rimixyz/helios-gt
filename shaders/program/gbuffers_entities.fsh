@@ -28,6 +28,11 @@ uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
 #endif
 
+#ifdef DIM_NETHER
+in vec3 vNetherLight;
+in vec4 vNetherFog;
+#endif
+
 #ifdef DIM_END
 uniform float endFlashIntensity;
 in vec4 vEndLight;
@@ -102,13 +107,14 @@ void main() {
         lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
         fragColor = vec4(sanitizeHDR(lit), tex.a);
     #elif defined(DIM_NETHER)
-        vec3 fogLin = toLinear(fogColor);
-        vec3 lit = isEmissiveEnt
-            ? (albedoLinear * 2.2)
-            : shadeNetherSurface(albedoLinear, wNorm, playerPos, lmCoord, 1.0, 0, fogLin, heldBlockLightValue, heldBlockLightValue2, nightVision, frameTimeCounter);
+        vec3 lit = albedoLinear * 2.2;
+        if (!isEmissiveEnt) {
+            vec3 local = computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                                               heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+            lit = albedoLinear * (vNetherLight + local);
+        }
         lit = mix(lit, toLinear(entityColor.rgb) * 1.6, entityColor.a * 0.65);
-        lit = applyNetherFog(lit, dist, far, fogLin, blindness, darknessFactor);
-        fragColor = vec4(sanitizeHDR(lit), tex.a);
+        fragColor = vec4(sanitizeHDR(lit * vNetherFog.a + vNetherFog.rgb), tex.a);
     #else
         vec3 lit = albedoLinear * 2.2;
         if (!isEmissiveEnt) {

@@ -32,6 +32,11 @@ in vec2 vShadowGrid;
 #endif
 #endif
 
+#ifdef DIM_NETHER
+in vec3 vNetherLight;
+in vec4 vNetherFog;
+#endif
+
 #ifdef DIM_END
 uniform float endFlashIntensity;
 in vec3 vEndLight;
@@ -275,13 +280,13 @@ void main() {
         lit = applyOverworldFog(lit, playerPos, dist, worldDir, st, vHorizonCol, far, isEyeInWater, eyeSky, nightVision, blindness, darknessFactor);
         fragColor = vec4(max(lit, vec3(0.0)), 1.0);
     #elif defined(DIM_NETHER)
-        vec3 lit = shadeNetherSurface(
-            albedoLinear, wNorm, playerPos, lmCoord, vanillaAO, matId,
-            toLinear(fogColor), heldBlockLightValue, heldBlockLightValue2,
-            nightVision, frameTimeCounter
-        );
-        lit = applyNetherFog(lit, dist, far, toLinear(fogColor), blindness, darknessFactor);
-        fragColor = vec4(max(lit, vec3(0.0)), 1.0);
+        vec3 irradiance = vNetherLight;
+        #ifndef FAST_TERRAIN
+        irradiance += computeArtificialLight(lmCoord.x, playerPos, wNorm,
+                                            heldBlockLightValue, heldBlockLightValue2, frameTimeCounter);
+        #endif
+        vec3 lit = netherEmission(albedoLinear * irradiance, albedoLinear, matId);
+        fragColor = vec4(lit * vNetherFog.a + vNetherFog.rgb, 1.0);
     #else
         vec3 irradiance = vEndLight;
         #ifndef FAST_TERRAIN
