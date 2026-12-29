@@ -1,44 +1,64 @@
 # Helios GT 1.2.0
 
-Shader para Minecraft Java com Iris e Sodium. O Helios GT foi criado para a GeForce GT 710, com luz de tochas em tons de âmbar, sombras próximas bem definidas e reflexos do céu na água.
+![Helios GT ao pôr do sol sobre o lago](docs/assets/helios-gt.jpg)
 
-[English](README.md) · [Versões](https://github.com/rimixyz/helios-gt/releases) · [Licença MIT](LICENSE)
+<p align="center">
+  Shader para <b>Minecraft Java</b> feito numa <b>GeForce GT 710</b>.<br>
+  Sombras aos seus pés, luz de tocha nas cavernas e o céu refletido na água.
+</p>
 
-## Primeiros passos
+<p align="center">
+  <a href="https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/Helios.GT.v1.2.0.zip"><img src="docs/assets/download-pt.svg" width="254" alt="Baixar Helios GT 1.2.0 em ZIP"></a>
+</p>
 
-1. Com o Iris instalado, coloque **`Helios.GT.v1.2.0.zip`** na pasta `shaderpacks` da sua instância sem extrair o arquivo.
-2. Em **Opções → Gráficos → Pacotes de shaders**, escolha o Helios GT e clique em **Aplicar**.
-3. Abra as configurações do pacote e escolha o perfil. **Médio** é o padrão recomendado para a GT 710.
+<p align="center">
+  <a href="README.md">English</a> · <a href="#instalação">Instalação</a> · <a href="#perfis-de-qualidade">Perfis</a> · <a href="#desempenho-na-gt-710">Desempenho</a> · <a href="#histórico-de-versões">Histórico</a>
+</p>
 
-O pacote usa GLSL 3.30. A configuração de referência é Minecraft Java 26.4.1 com Iris 1.12.5 e Sodium 0.9.4.
+## Instalação
+
+1. Inicie o **Minecraft Java** com [Iris](https://modrinth.com/mod/iris) e [Sodium](https://modrinth.com/mod/sodium).
+2. Baixe [`Helios.GT.v1.2.0.zip`](https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/Helios.GT.v1.2.0.zip) e coloque o ZIP **sem extrair** na pasta `shaderpacks` da instância que você abriu.
+3. Em **Opções → Gráficos → Pacotes de shaders**, selecione **Helios GT** e clique em **Aplicar**.
+
+**Configuração de referência** · Minecraft Java 26.4.1 · Iris 1.12.5 · Sodium 0.9.4 · GLSL 3.30
 
 ## Perfis de qualidade
 
-Cada nível acrescenta efeitos ao anterior. Você pode mudar de perfil sem perder seus ajustes de exposição, temperatura, cores, tochas ou intensidade dos reflexos.
+**Comece no Médio.** É o padrão da GT 710. Ele mantém a resolução nativa, as sombras do terreno e do jogador e o reflexo do céu. Para comparar, fique à margem de um rio e alterne os perfis nas configurações do pacote.
 
-| Perfil | Sombras | O que muda |
-| --- | --- | --- |
-| **Baixo** | Sem projeção | Mantém a luz ambiente, as tochas, as nuvens, as ondas e o reflexo do céu. Os reflexos de blocos e o halo ficam desligados. |
-| **Médio** · padrão | 512 px · 32 blocos | Acrescenta sombras do terreno e do seu personagem. Recomendado para a GT 710. |
-| **Alto** | 512 px · 32 blocos | Adiciona halo, raios de sol, luz nas folhas, chão molhado e iluminação detalhada. |
-| **Muito alto** | 512 px · 32 blocos | Inclui reflexos de objetos visíveis na tela e desenhos de luz no fundo dos rios. |
-| **Ultra** | 1024 px · 96 blocos | Adiciona sombras de outras entidades e plantas baixas, vento, refração e filtros mais refinados. |
+| Perfil | Sombras | O que muda a cada nível |
+| :--- | :--- | :--- |
+| Baixo | Sem projeção | Mantém as tochas, as nuvens, as ondas e o reflexo do céu. |
+| **Médio** | **512 × 512 · 32 blocos** | O terreno e o jogador projetam sombras sob o sol e a lua. |
+| Alto | 512 × 512 · 32 blocos | A luz atravessa as folhas. Aparecem raios de sol, halo e brilho no chão molhado. |
+| Muito alto | 512 × 512 · 32 blocos | A água reflete os blocos visíveis na tela. Da margem, dá para ver a luz se mover no leito do rio. |
+| Ultra | 1024 × 1024 · 96 blocos | Estende as sombras a outras entidades e plantas baixas. Adiciona vento, refração e filtros mais suaves. |
 
-## Como ajustar a imagem
+Ao trocar de perfil, você mantém os ajustes de exposição, temperatura, cor, calor das tochas e força do reflexo.
 
-| Seção | Ajuste recomendado |
-| --- | --- |
-| **Cor e imagem** | Comece com **Natural GT**, temperatura **Neutra** e exposição de **112%**. A temperatura afeta toda a cena. A vivacidade reforça principalmente as cores suaves. |
-| **Iluminação** | Se apenas as tochas parecem alaranjadas, reduza **Calor das tochas**. Use **Luz em cavernas** para enxergar melhor no subsolo sem clarear o dia. |
-| **Sombras** | Com alcance de 32 blocos no Médio, a projeção se mistura à luz do céu entre 14 e 28 blocos. Para ganhar desempenho em florestas, tente 28 de alcance antes de reduzir o perfil. |
-| **Céu e nuvens** | Selecione **Helios** para ajustar a cobertura. A trajetória solar muda a direção e o comprimento das sombras. |
-| **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
-| **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
-| **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+## Três dimensões
 
-## Resumo da 1.2.0 frente à 1.1.2
+![Ilustração em pixel art de uma cabana à beira do rio, das cascatas de lava do Nether e do eclipse do End](docs/assets/dimensions.jpg)
 
-A 1.2.0 é a primeira versão pública após a 1.1.2 e reúne cinco etapas de desenvolvimento: a reformulação do Nether, a correção das sombras planas no mundo normal, o novo céu e iluminação do End e as mudanças de água e iluminação colorida iniciadas na 1.1.3 local. Os cinco perfis mantêm suas resoluções, distâncias de sombra e opções de compatibilidade.
+<sub>Arte conceitual das três dimensões. A aparência no jogo varia com o perfil e a cena.</sub>
+
+- **Mundo normal** · Mergulhe em um pântano e depois em um oceano quente. O verde turvo dá lugar ao turquesa. Sob uma saliência, a água escurece com a falta de luz do céu.
+- **Nether** · Atravesse a fronteira entre a Floresta Carmesim e a Floresta Distorcida. A névoa passa aos poucos do vinho ao verde-azulado. Perto da lava, as cinzas se movem sobre a superfície.
+- **End** · Para encontrar o eclipse, olhe para o norte, vire um pouco para oeste e erga a câmera cerca de **27°**. Mesmo com o brilho das estrelas em zero, o eclipse e a nebulosa continuam visíveis.
+
+## Desempenho na GT 710
+
+Na segunda rodada, a versão **1.2.0** reduziu o tempo mediano de GPU em **29 das 30 cenas** frente à **1.1.2**. A maior queda percentual foi no lago de lava, de **2,83 para 1,63 ms**. No piso ao sol, o tempo mediano subiu cerca de **0,03 ms**.
+
+![Variação do tempo mediano de GPU. Mundo normal de −21,4% a +1,4%, Nether de −42,3% a −33,5% e End de −40,2% a −5,9%.](docs/assets/gt710-pt.svg)
+
+Cada barra representa uma cena na ordem da tabela abaixo. **Quanto mais abaixo de zero, menor o tempo de GPU.** O ensaio sintético em OpenGL isola o custo do shader. Ele não prevê o FPS no Minecraft.
+
+**Médio** · 1360 × 697 · 151 amostras por cena e versão · [Baixar as duas rodadas em CSV](https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/helios-gt-v1.2.0-gt710-benchmarks.csv)
+
+<details>
+<summary><b>Ver as 30 cenas, mediana, P95, P99 e método de teste</b></summary>
 
 ### Comparação consolidada nas três dimensões (GeForce GT 710)
 
@@ -81,7 +101,44 @@ Na primeira rodada (101 amostras, ordem direta), os resultados acompanharam a me
 
 **Ressalvas.** Esses valores vêm de cenas sintéticas OpenGL e isolam o tempo de renderização do shader na GPU; eles não preveem o FPS do Minecraft. Em uma leitura pontual do F3 dentro do jogo no Nether (Minecraft Java 26.4.1, Fabric, Iris 1.12.5, Sodium 0.9.4, ImmediatelyFast 1.18.0, GeForce GT 710, perfil **Médio** padrão sem ajustes, 1360 × 697, distância de 8 chunks), o contador marcou **62 FPS**. Uma leitura isolada do F3 serve apenas como referência visual e não substitui medições controladas de fluidez no jogo.
 
-## O Nether na 1.2.0
+</details>
+
+## Ajustes rápidos
+
+| Se você quer… | Experimente |
+| :--- | :--- |
+| Ganhar fluidez na mata | No Médio, reduza **Sombras → Alcance** de 32 para **28 blocos** antes de passar para o Baixo. |
+| Clarear só o subsolo | Aumente **Iluminação → Luz em cavernas**. A exposição também clarearia o dia. |
+| Suavizar o laranja das tochas | Em **Iluminação → Calor das tochas**, teste **75%**. |
+| Enxergar melhor debaixo d’água | Aumente **Água e reflexos → Transparência**. Para mudar o brilho da superfície, use **Força do reflexo**. |
+
+<details>
+<summary><b>Guia das sete seções do menu do Iris</b></summary>
+
+| Seção | Ajuste recomendado |
+| --- | --- |
+| **Cor e imagem** | Comece com **Natural GT**, temperatura **Neutra** e exposição de **112%**. A temperatura afeta toda a cena. A vivacidade reforça principalmente as cores suaves. |
+| **Iluminação** | Se apenas as tochas parecem alaranjadas, reduza **Calor das tochas**. Use **Luz em cavernas** para enxergar melhor no subsolo sem clarear o dia. |
+| **Sombras** | Com alcance de 32 blocos no Médio, a projeção se mistura à luz do céu entre 14 e 28 blocos. Para ganhar desempenho em florestas, tente 28 de alcance antes de reduzir o perfil. |
+| **Céu e nuvens** | Selecione **Helios** para ajustar a cobertura. A trajetória solar muda a direção e o comprimento das sombras. |
+| **Névoa e raios de sol** | Mantenha a névoa no horizonte com distâncias curtas de renderização. A intensidade dos raios controla o brilho, e o número de amostras controla a suavidade. |
+| **Água e reflexos** | **Força do reflexo** afeta a superfície. A opção **Reflexos da cena** inclui os blocos visíveis na tela e custa mais perto de rios e lagos. |
+| **Terreno e vegetação** | O chão molhado e a luz nas folhas exigem iluminação detalhada. Desative ambos para usar **Terreno rápido**. |
+
+</details>
+
+## Histórico de versões
+
+**1.2.0** · A névoa do Nether acompanha os cinco biomas, o End ganhou um eclipse permanente e as sombras em terreno plano perderam as listras. A versão também traz a água por bioma e a iluminação colorida da 1.1.3 local.
+
+<details>
+<summary><b>1.2.0 · Nether, sombras e End</b></summary>
+
+### Resumo da 1.2.0 frente à 1.1.2
+
+A 1.2.0 é a primeira versão pública após a 1.1.2 e reúne cinco etapas de desenvolvimento: a reformulação do Nether, a correção das sombras planas no mundo normal, o novo céu e iluminação do End e as mudanças de água e iluminação colorida iniciadas na 1.1.3 local. Os cinco perfis mantêm suas resoluções, distâncias de sombra e opções de compatibilidade.
+
+### O Nether na 1.2.0
 
 As cinco regiões ganharam cores próprias. A névoa passa aos poucos do âmbar dos desertos ao vinho da Floresta Carmesim, ao verde-azulado da Floresta Distorcida, ao azul do Vale das Almas ou ao cinza-violeta dos deltas. A luz é mais intensa junto ao horizonte e diminui em direção ao teto.
 
@@ -102,13 +159,13 @@ Tempo mediano de GPU em ms em cenas sintéticas OpenGL, GeForce GT 710, perfil *
 
 O tempo mediano de GPU, o P95 e o P99 caíram nas 12 cenas simuladas em relação às duas referências nessa rodada. Os FPS e a regularidade dos quadros no Minecraft ainda precisam de medição no jogo.
 
-## Sombras no mundo normal na 1.2.0
+### Sombras no mundo normal na 1.2.0
 
 Com o sol em certos ângulos, a grama e outras superfícies planas exibiam quadrados escuros e listras finas em áreas abertas. O terreno agora usa a mesma projeção que o mapa de sombras em cada vértice. A margem para evitar que uma face faça sombra sobre si mesma acompanha a inclinação da luz, a resolução e o filtro.
 
 A correção vale do **Médio** ao **Ultra** e também para **Sombras → Bordas pixeladas**. O Médio mantém a sombra do jogador, o mapa de 512 × 512, o alcance de 32 blocos e uma consulta ao mapa por ponto sombreado. Nenhum ajuste é necessário.
 
-## O End na 1.2.0
+### O End na 1.2.0
 
 Nos cinco perfis, o End tem um eclipse permanente, uma faixa de poeira violeta e estrelas que continuam abaixo do horizonte. Para encontrar o eclipse, olhe para o norte, vire um pouco para oeste e erga a câmera cerca de 27°. A água reflete o mesmo céu.
 
@@ -116,7 +173,7 @@ Nos cinco perfis, o End tem um eclipse permanente, uma faixa de poeira violeta e
 - **Visibilidade.** As pontes recebem luz por cima. Um toque de violeta nas laterais das ilhas e nas bordas das criaturas ajuda a distinguir as silhuetas no escuro. Os cristais continuam com emissão própria.
 - **Céu e nuvens → Brilho das estrelas** também controla o End. Em **0%**, oculta as estrelas e mantém o eclipse e a nebulosa. Nenhum perfil mudou de configuração.
 
-### Desempenho no End
+#### Desempenho no End
 
 A nebulosa reutiliza três leituras da textura de ruído do Iris apenas na faixa onde aparece. A iluminação do céu sobre o terreno e as criaturas é calculada nos vértices. O pacote mantém a resolução, a distância de visão e as etapas de renderização anteriores.
 
@@ -138,7 +195,12 @@ A mediana caiu nas 21 cenas frente às duas referências. Os quadros mais lentos
 
 A 1.2.0 também inclui as mudanças de água e iluminação desenvolvidas na 1.1.3.
 
-## Água na 1.1.3
+</details>
+
+<details>
+<summary><b>1.1.3 · Água e iluminação (incluídas na 1.2.0)</b></summary>
+
+### Água na 1.1.3
 
 Vista de cima, a água acompanha a cor local de cada bloco. No mergulho, a cor muda suavemente entre o verde turvo de pântanos e manguezais, o turquesa dos oceanos quentes e o azul das águas frias. Chuva e tempestades suavizam a luz. A quantidade de luz do céu que chega à câmera serve como estimativa de profundidade. Assim, a água escurece também sob rochas e em cavernas alagadas.
 
@@ -146,7 +208,7 @@ Vista de cima, a água acompanha a cor local de cada bloco. No mergulho, a cor m
 - **Ondas** anima a superfície e os desenhos da luz solar no fundo durante o mergulho. **Luz no fundo** controla a projeção extra vista de cima.
 - Ao olhar para cima, você vê uma abertura mais clara na superfície. Os perfis Baixo e Médio aproveitam os cálculos de terreno e água já existentes. Os desenhos de luz podem ficar mais suaves em faces grandes.
 
-## Iluminação na 1.1.3
+### Iluminação na 1.1.3
 
 Tochas e lanternas ganharam um centro âmbar e uma luz mais quente. O padrão de **Calor das tochas** simula uma chama próxima de 2.000 K. Para suavizar o efeito sem alterar a luz do dia, experimente **75%** no menu **Iluminação**.
 
@@ -154,24 +216,34 @@ Tochas e lanternas ganharam um centro âmbar e uma luz mais quente. O padrão de
 - **Cor nos blocos próximos** dá cor à luz que já chega ao terreno e à água no mundo normal. O efeito aproveita o cálculo das sombras e uma grade de 16 KiB no Iris com suporte a imagens personalizadas. Luzes próximas podem compartilhar o tom, inclusive através de uma parede fina. Sem sombras ou sem esse recurso do Iris, as fontes mantêm suas cores e a iluminação dos blocos ao redor usa os tons quentes.
 - **Baixo e Médio** calculam a luz local nos vértices do terreno e da água e interpolam o resultado pela superfície. Isso economiza trabalho com a tocha na mão e pode suavizar o gradiente em faces grandes. Os perfis mantêm a resolução e os ajustes de sombras.
 
-## Desempenho na 1.1.2
+</details>
+
+<details>
+<summary><b>1.1.2 e 1.1.1 · Otimizações e tempestades</b></summary>
+
+### Desempenho na 1.1.2
 
 - **Baixo e Médio** iniciam a leitura das texturas de nuvens antes de calcular a luz do sol ou da lua. Durante o dia, blocos comuns pulam os cálculos de luz noturna, emissão e iluminação da mão quando esses efeitos não contribuem para a cena.
 - **Neblina e água** usam um caminho mais curto ao ar livre. A água próxima só pula o cálculo de neblina onde a névoa atmosférica e a de limite de visão têm peso zero. A visão subaquática e os efeitos de status mantêm os cálculos próprios.
 - Os cinco perfis mantêm suas configurações, incluindo a distância das sombras, os detalhes das nuvens e a iluminação de chuva e tempestade da 1.1.1.
 
-## Novidades da 1.1.1
+### Novidades da 1.1.1
 
 - **Céu nublado e chuvoso real.** Durante chuva e tempo nublado, o céu fecha com uma camada densa de nuvens carregadas de base escura e frestas prateadas, escondendo o disco solar e o brilho direto do sol.
 - **Tempestades mais dramáticas.** O shader agora usa `thunderStrength` do Iris para escurecer ainda mais as nuvens, a luz difusa e a névoa durante temporais com raios.
 - **Iluminação difusa e névoa de chuva.** As sombras fortes de sol dão lugar à luz fria e difusa de céu encoberto, a névoa úmida começa mais próxima ao ar livre (sem afetar cavernas), superfícies expostas ao céu escurecem quando molhadas mesmo no Médio, a chuva responde melhor às tochas e a água fica mais agitada e escura refletindo o tempo fechado.
 - **Clima limpo preservado e chuva ainda mais leve.** Nos testes sintéticos na GT 710, a chuva e a tempestade ficaram ~2–3% mais rápidas que na 1.1.0 ao pular o cálculo do disco solar quando o céu está fechado.
 
-## Da 1.0 para a 1.1.0
+</details>
+
+<details>
+<summary><b>1.0 → 1.1.0 · Migração de perfis e medições</b></summary>
+
+### Da 1.0 para a 1.1.0
 
 **Médio** é o novo padrão para a GT 710. Ele mantém a resolução nativa, as sombras do terreno e do jogador, as ondas e o reflexo do céu. Para recuperar os efeitos do antigo **GT 710 Otimizado**, escolha **Muito alto** e ajuste a distância de sombras para **48 blocos**. Assim você recupera o bloom, os raios de sol, o brilho do chão molhado, a iluminação detalhada das folhas, os reflexos de objetos na tela e a luz projetada no fundo dos rios.
 
-### Tempo de GPU na GeForce GT 710
+#### Tempo de GPU na GeForce GT 710
 
 Mediana em milissegundos por quadro. Quanto menor, melhor. As duas reduções usam a 1.0 como referência.
 
@@ -190,7 +262,7 @@ Foram 101 medições por cena e configuração após aquecimento, em ordem alter
 
 O Médio reduz o alcance das sombras de 48 para 32 blocos e deixa os efeitos mais caros nos níveis superiores. Isso explica parte importante do ganho. A última coluna aproxima os efeitos e o alcance antigos, com as novas cores e correções ativas. Na mata densa, a diferença de 0,7% nessa configuração é pequena demais para garantir vantagem.
 
-### O que mudou no jogo
+#### O que mudou no jogo
 
 - **Sombras.** O jogador projeta sombra com o sol e a lua, independentemente da opção de sombras de outras entidades. No Médio, o mapa de 512 × 512 preserva o detalhe próximo. Entre 14 e 28 blocos, a sombra se mistura gradualmente à iluminação do mundo, suavizando o aparecimento das sombras ao caminhar.
 - **Mata e terreno.** O shader calcula parte da iluminação nos vértices, sobrepõe as consultas de textura e de sombra e simplifica a neblina nas copas. O capim escurece na raiz. As folhas mantêm os recortes da textura. O filtro de sombras continua na resolução da cena.
@@ -199,7 +271,10 @@ O Médio reduz o alcance das sombras de 48 para 32 blocos e deixa os efeitos mai
 - **Céu e água.** O céu rápido evita cálculos de estrelas durante o dia e de sol à noite. O reflexo da água aproveita as formas principais das nuvens. O shader lê a profundidade do rio enquanto calcula as ondas e as sombras.
 - **Efeitos e menu.** O bloom e os raios de sol compartilham uma etapa a um quarto da largura e da altura da imagem. O menu passou de 3 para 5 perfis e de 44 para 48 opções com ajuda em português e inglês, incluindo controles de temperatura de cor e intensidade dos reflexos.
 
-## Detalhes técnicos
+</details>
+
+<details>
+<summary><b>Detalhes técnicos e testes locais</b></summary>
 
 - O Helios GT reúne o nome do deus grego do Sol, uma referência à leveza do hélio e o nome da placa usada no desenvolvimento.
 - A projeção radial concentra os detalhes das sombras perto da câmera. O terreno opaco e as folhas usam caminhos de renderização separados.
@@ -207,6 +282,14 @@ O Médio reduz o alcance das sombras de 48 para 32 blocos e deixa os efeitos mai
 - As ondas diminuem em detalhe com a distância. Os perfis com reflexos da cena ou refração leem uma cópia da imagem com metade da largura e da altura. O halo e os raios de sol usam um quarto de cada dimensão.
 - Para testar o menu no repositório, execute `python -B tests/test_settings.py` com Python 3.9 ou mais recente.
 
-## Licença
+Para executar todos os testes na raiz do repositório, use `python -B -m unittest discover -s tests`.
 
-Criado por **rimixyz** e distribuído sob a [licença MIT](LICENSE).
+</details>
+
+## Encontrou um problema?
+
+[Abra uma issue](https://github.com/rimixyz/helios-gt/issues/new) com a versão do Helios GT, do Minecraft, do Iris e do Sodium, sua placa de vídeo, o perfil e os passos para reproduzir a cena. Se enviar uma captura, oculte o chat, as coordenadas e os dados do servidor.
+
+---
+
+Criado por **[rimixyz](https://github.com/rimixyz)** · [Licença MIT](LICENSE) · [Todas as versões](https://github.com/rimixyz/helios-gt/releases) · [Voltar ao topo](#helios-gt-120)

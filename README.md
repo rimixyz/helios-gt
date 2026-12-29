@@ -1,44 +1,64 @@
 # Helios GT 1.2.0
 
-A Minecraft Java shader pack for Iris and Sodium. Built around the GeForce GT 710, Helios GT brings warm torchlight, detailed nearby shadows and sky reflections to the water.
+![Helios GT at sunset over a mountain lake](docs/assets/helios-gt.jpg)
 
-[Português (Brasil)](README.pt-BR.md) · [Releases](https://github.com/rimixyz/helios-gt/releases) · [MIT license](LICENSE)
+<p align="center">
+  A <b>Minecraft Java</b> shader pack built on a <b>GeForce GT 710</b>.<br>
+  Shadows at your feet, warm torchlight underground, and the sky reflected in every lake.
+</p>
 
-## Getting started
+<p align="center">
+  <a href="https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/Helios.GT.v1.2.0.zip"><img src="docs/assets/download-en.svg" width="290" alt="Download Helios GT 1.2.0 ZIP"></a>
+</p>
 
-1. With Iris installed, place **`Helios.GT.v1.2.0.zip`** in your instance’s `shaderpacks` folder. Leave the archive intact.
-2. In **Options → Video Settings → Shader Packs**, select Helios GT and click **Apply**.
-3. Open the shader pack settings to choose a profile. **Medium** is the default for the GT 710.
+<p align="center">
+  <a href="README.pt-BR.md">Português</a> · <a href="#installation">Install</a> · <a href="#quality-profiles">Profiles</a> · <a href="#gt-710-performance">Performance</a> · <a href="#changelog">Changelog</a>
+</p>
 
-The pack uses GLSL 3.30. The reference setup runs Minecraft Java 26.4.1 with Iris 1.12.5 and Sodium 0.9.4.
+## Installation
+
+1. Launch **Minecraft Java** with [Iris](https://modrinth.com/mod/iris) and [Sodium](https://modrinth.com/mod/sodium).
+2. Download [`Helios.GT.v1.2.0.zip`](https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/Helios.GT.v1.2.0.zip) and put it in that instance’s `shaderpacks` folder. **Keep it zipped.**
+3. Go to **Options → Video Settings → Shader Packs**, select **Helios GT** and click **Apply**.
+
+**Reference setup** · Minecraft Java 26.4.1 · Iris 1.12.5 · Sodium 0.9.4 · GLSL 3.30
 
 ## Quality profiles
 
-Each level builds on the previous one. Switching profiles preserves your exposure, temperature, color, torch warmth and reflection strength settings.
+**Start with Medium.** It’s the default for the GT 710 and keeps native resolution, terrain and player shadows, and sky reflections. To compare profiles, stand on a riverbank and switch between them in the shader pack settings.
 
-| Profile | Shadows | What changes |
-| --- | --- | --- |
-| **Low** | No projected shadows | Keeps ambient light, torches, clouds, waves and sky reflections. Scene reflections and bloom are off. |
-| **Medium** · default | 512 px · 32 blocks | Adds terrain and player shadows. Recommended for the GT 710. |
-| **High** | 512 px · 32 blocks | Adds bloom, sun rays, leaf lighting, wet ground and detailed shading. |
-| **Very High** | 512 px · 32 blocks | Adds reflections of objects visible on screen and light patterns on the riverbed. |
-| **Ultra** | 1024 px · 96 blocks | Adds shadows for other entities and low plants, wind, refraction and finer filtering. |
+| Profile | Shadows | What each level adds |
+| :--- | :--- | :--- |
+| Low | No cast shadows | Keeps torchlight, clouds, waves and sky reflections. |
+| **Medium** | **512 × 512 · 32 blocks** | Terrain and players cast shadows in sunlight and moonlight. |
+| High | 512 × 512 · 32 blocks | Light filters through leaves. Sun rays, bloom and a wet sheen on the ground appear. |
+| Very High | 512 × 512 · 32 blocks | Water reflects blocks visible on screen. From the bank, you can see light ripple across the riverbed. |
+| Ultra | 1024 × 1024 · 96 blocks | Extends shadows to other entities and small plants. Adds wind, refraction and smoother filtering. |
 
-## Tuning the picture
+Switching profiles preserves your exposure, temperature, color, torch warmth and reflection strength settings.
 
-| Section | Starting point |
-| --- | --- |
-| **Color and image** | Start with **Natural GT**, **Neutral** temperature and **112%** exposure. Temperature changes the whole image. Vibrance mainly affects muted colors. |
-| **Lighting** | If only torchlight looks too orange, reduce **Torch warmth**. Raise **Cave light** to see underground without brightening daylight. |
-| **Shadows** | At the Medium setting of 32 blocks, projected shadows blend into skylight between 14 and 28 blocks. Try a distance of 28 in dense forests before dropping a profile. |
-| **Sky and clouds** | Select **Helios** to adjust cloud cover. The sun path changes the direction and length of shadows. |
-| **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
-| **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
-| **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+## Three dimensions
 
-## 1.2.0 summary vs 1.1.2
+![Pixel art of a riverside cabin, lava falls in the Nether and the eclipse in the End](docs/assets/dimensions.jpg)
 
-Version 1.2.0 is the first public release after 1.1.2 and brings together five milestones: the Nether overhaul, the Overworld flat-terrain shadow fix, the new End sky and lighting, plus the biome-adaptive water and colored lighting work started in local 1.1.3. All five profiles retain their resolution, shadow distance and compatibility settings.
+<sub>Concept art of the three dimensions. In-game visuals vary by profile and scene.</sub>
+
+- **Overworld** · Dive into a swamp, then a warm ocean. Murky green gives way to turquoise. Swim under a ledge and the water darkens as the rock cuts off the skylight.
+- **Nether** · Cross from a Crimson Forest into a Warped Forest. The fog shifts gradually from deep red to teal. Down by the lava, ash drifts across the surface.
+- **End** · To find the eclipse, face north, turn slightly west and look up about **27°**. Even with Starlight at zero, the eclipse and nebula remain visible.
+
+## GT 710 performance
+
+In the second run, **1.2.0** used less median GPU time than **1.1.2** in **29 of 30 scenes**. The largest percentage drop came at the lava lake, from **2.83 to 1.63 ms**. On flat ground in sunlight, median GPU time rose by about **0.03 ms**.
+
+![Change in median GPU time. Overworld −21.4% to +1.4%, Nether −42.3% to −33.5%, End −40.2% to −5.9%.](docs/assets/gt710-en.svg)
+
+Each bar represents one scene in the order listed below. **Farther below zero means less GPU time.** This synthetic OpenGL test isolates shader cost. It cannot predict your Minecraft FPS.
+
+**Medium** · 1360 × 697 · 151 samples per scene and version · [Download both runs as CSV](https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/helios-gt-v1.2.0-gt710-benchmarks.csv)
+
+<details>
+<summary><b>View all 30 scenes, medians, P95, P99 and test method</b></summary>
 
 ### Consolidated comparison across all three dimensions (GeForce GT 710)
 
@@ -81,7 +101,44 @@ Round 1 (101 samples, forward order) followed the same range: **−34.0% to −4
 
 **Caveats.** These numbers come from synthetic OpenGL scenes and isolate shader GPU time; they do not predict in-game Minecraft FPS. A spot F3 reading in the Nether (Minecraft Java 26.4.1, Fabric, Iris 1.12.5, Sodium 0.9.4, ImmediatelyFast 1.18.0, GeForce GT 710, default **Medium** with no user overrides, 1360 × 697, 8-chunk view distance) showed **62 FPS**. An isolated F3 snapshot is only a point-in-time reference and does not replace controlled in-game frame-pacing measurements.
 
-## The Nether in 1.2.0
+</details>
+
+## Quick adjustments
+
+| If you want to… | Try this |
+| :--- | :--- |
+| Smooth out dense forests | On Medium, lower **Shadows → Distance** from 32 to **28 blocks** before switching to Low. |
+| Brighten caves alone | Raise **Lighting → Cave light**. Exposure would brighten daylight too. |
+| Soften orange torchlight | Try **75%** under **Lighting → Torch warmth**. |
+| See farther underwater | Raise **Water and reflections → Clarity**. For surface reflections, adjust **Reflection strength** instead. |
+
+<details>
+<summary><b>Guide to all seven Iris settings panels</b></summary>
+
+| Section | Starting point |
+| --- | --- |
+| **Color and image** | Start with **Natural GT**, **Neutral** temperature and **112%** exposure. Temperature changes the whole image. Vibrance mainly affects muted colors. |
+| **Lighting** | If only torchlight looks too orange, reduce **Torch warmth**. Raise **Cave light** to see underground without brightening daylight. |
+| **Shadows** | At the Medium setting of 32 blocks, projected shadows blend into skylight between 14 and 28 blocks. Try a distance of 28 in dense forests before dropping a profile. |
+| **Sky and clouds** | Select **Helios** to adjust cloud cover. The sun path changes the direction and length of shadows. |
+| **Fog and sun rays** | Keep the horizon fade on at short render distances. Ray strength controls brightness, while sample count controls smoothness. |
+| **Water and reflections** | **Reflection strength** affects the surface. **Scene reflections** adds visible blocks and costs more near rivers and lakes. |
+| **Terrain and foliage** | Wet ground and leaf lighting require detailed shading. Disable both to use **Fast terrain**. |
+
+</details>
+
+## Changelog
+
+**1.2.0** · Fog now follows all five Nether biomes, a permanent eclipse hangs over the End, and shadows on flat terrain no longer show stripes. This release also includes biome-specific water and colored lighting from the local 1.1.3 build.
+
+<details>
+<summary><b>1.2.0 · Nether, shadows and the End</b></summary>
+
+### 1.2.0 summary vs 1.1.2
+
+Version 1.2.0 is the first public release after 1.1.2 and brings together five milestones: the Nether overhaul, the Overworld flat-terrain shadow fix, the new End sky and lighting, plus the biome-adaptive water and colored lighting work started in local 1.1.3. All five profiles retain their resolution, shadow distance and compatibility settings.
+
+### The Nether in 1.2.0
 
 The five biomes have distinct colors. Fog shifts gradually between the amber of the wastes, the deep red of the Crimson Forest, the teal of the Warped Forest, the blue of the Soul Sand Valley and the violet gray of the deltas. Light is strongest at the horizon and fades toward the ceiling.
 
@@ -102,13 +159,13 @@ Median GPU time in ms in synthetic OpenGL scenes on a GeForce GT 710, **Medium**
 
 Median GPU time, P95 and P99 fell in all 12 simulated scenes against both references in this run. Minecraft FPS and frame pacing still need in-game measurements.
 
-## Overworld shadows in 1.2.0
+### Overworld shadows in 1.2.0
 
 At certain sun angles, dark squares and fine stripes appeared on grass and other flat surfaces in the open. The terrain now uses the same projection as the shadow map at each vertex. The offset that prevents a face from shadowing itself adjusts to the light angle, map resolution and filter.
 
 The fix applies from **Medium** through **Ultra**, including **Shadows → Pixel edges**. Medium keeps the player's shadow, the 512 × 512 map, the 32-block range and one map lookup per shaded point. No settings changes are needed.
 
-## The End in 1.2.0
+### The End in 1.2.0
 
 All five profiles feature a permanent eclipse, a band of violet dust and stars below the horizon. To find the eclipse, face north, turn slightly west and look about 27° up. Water reflects the same sky.
 
@@ -116,7 +173,7 @@ All five profiles feature a permanent eclipse, a band of violet dust and stars b
 - **Visibility.** Light falls on bridges from above. A hint of violet on the sides of islands and the edges of creatures helps their silhouettes stand out in the dark. Crystals keep their own glow.
 - **Sky and clouds → Starlight** now controls the End as well. At **0%**, the eclipse and nebula remain visible with the stars hidden. Profile settings are unchanged.
 
-### Performance in the End
+#### Performance in the End
 
 The nebula uses three samples of the existing Iris noise texture only within its band. Terrain and creatures receive sky lighting at the vertices. Resolution, view distance and render passes are unchanged.
 
@@ -138,7 +195,12 @@ Median GPU time fell in all 21 scenes against both references. Slow frames varie
 
 The 1.2.0 build also includes the water and lighting changes developed in 1.1.3.
 
-## Water in 1.1.3
+</details>
+
+<details>
+<summary><b>1.1.3 · Water and lighting (shipped in 1.2.0)</b></summary>
+
+### Water in 1.1.3
 
 Water follows the local block tint from above. Underwater, the color shifts gradually between murky green swamps and mangroves, turquoise warm oceans and cooler blue water. Rain and thunderstorms soften the light. The pack uses the amount of skylight reaching the camera to estimate depth, so overhangs and flooded caves darken the water too.
 
@@ -146,7 +208,7 @@ Water follows the local block tint from above. Underwater, the color shifts grad
 - **Waves** animates the surface and the sunlight on the bottom when you dive. **Caustics** controls the extra projection seen from above.
 - Looking up reveals a brighter window toward the surface. Low and Medium reuse the existing terrain and water passes for this effect. The light patterns can look softer on large faces.
 
-## Lighting in 1.1.3
+### Lighting in 1.1.3
 
 Torches and lanterns now have an amber core and cast warmer light. The default **Torch warmth** setting approximates a 2,000 K flame. To soften it without changing daylight, try **75%** under **Lighting**.
 
@@ -154,24 +216,34 @@ Torches and lanterns now have an amber core and cast warmer light. The default *
 - **Nearby color** tints light already reaching nearby Overworld terrain and water. It uses the existing shadow pass and a 16 KiB grid on Iris with custom images. Close lights can share a tint, including across a thin wall. With shadows or custom images unavailable, placed lights keep their own colors and surrounding block light uses the warm palette.
 - **Low and Medium** calculate local lighting at terrain and water vertices, then interpolate it across the surface. This saves work with a light in hand. The falloff can look softer on large faces. Shadows, render resolution and profile settings are unchanged.
 
-## Performance in 1.1.2
+</details>
+
+<details>
+<summary><b>1.1.2 and 1.1.1 · Optimizations and storms</b></summary>
+
+### Performance in 1.1.2
 
 - **Low and Medium** start the cloud texture reads before shading the sun or moon. Ordinary blocks in daylight skip the night tint, emission and handheld lighting work when none of it contributes.
 - **Fog and water** take a shorter path in clear air. Nearby water skips fog calculations only where both atmospheric and border fog have zero weight. Underwater views and status effects retain their own paths.
 - The five presets keep their existing settings, including shadow distance, cloud detail and the rain and thunderstorm lighting introduced in 1.1.1.
 
-## What’s new in 1.1.1
+### What’s new in 1.1.1
 
 - **True overcast and rainy skies.** Rain and cloudy weather now form a dense storm-cloud deck with darker heavy undersides and silver-slate breaks, hiding the sun and moon discs behind full cloud cover.
 - **Dedicated thunderstorm mood.** Uses Iris `thunderStrength` to deepen cloud bases, diffuse ambient light and storm mist during thunderstorms.
 - **Diffused lighting, rain mist and stormy water.** Harsh sunlit shadows soften into cool overcast lighting, rain haze rolls in closer outdoors without thickening cave fog, sky-exposed surfaces darken when wet even on Medium, rain streaks catch torchlight more clearly, and water becomes choppier and darker with overcast cloud reflections.
 - **Clear weather preserved, rain even faster.** In synthetic GT 710 checks, rain and thunderstorm scenes ran ~2–3% faster than 1.1.0 by skipping solar disc and halo shading under solid overcast skies.
 
-## From 1.0 to 1.1.0
+</details>
+
+<details>
+<summary><b>1.0 → 1.1.0 · Profile migration and benchmarks</b></summary>
+
+### From 1.0 to 1.1.0
 
 **Medium** is the new GT 710 default. It keeps native resolution, terrain and player shadows, waves and sky reflections. To bring back the effects from **GT 710 Optimized**, select **Very High** and set shadow distance to **48 blocks**. This enables bloom, sun shafts, wet surfaces, detailed leaf lighting, screen-space reflections and water caustics.
 
-### GPU time on the GeForce GT 710
+#### GPU time on the GeForce GT 710
 
 Median milliseconds per frame. Lower is better. Both reductions are relative to the 1.0 default.
 
@@ -190,7 +262,7 @@ The test recorded 101 samples per scene and configuration after warm-up, in rand
 
 Medium shortens the shadow range from 48 to 32 blocks and reserves several costly effects for higher profiles. This accounts for much of the gain. The last column approximates the old feature set and range with the new colors and fixes. The 0.7% difference in dense forest at that setting is too small to claim a consistent advantage.
 
-### In the world
+#### In the world
 
 - **Shadows.** The local player casts sun and moon shadows independently of other entities. Medium keeps a 512 × 512 map with extra detail nearby. Projected shadows gradually blend into skylight shading between 14 and 28 blocks to reduce visible transitions while walking.
 - **Forests and terrain.** Vertex lighting, overlapping texture and shadow reads, and simpler canopy fog reduce work on dense foliage. Grass darkens at the roots. Leaves keep their texture cutouts and shadows retain native-resolution filtering.
@@ -199,7 +271,10 @@ Medium shortens the shadow range from 48 to 32 blocks and reserves several costl
 - **Sky and water.** Fast Sky skips stars in daylight and sunlight at night. Water reflects broad cloud shapes and reads riverbed depth while computing waves and shadows.
 - **Effects and controls.** Bloom and sun shafts share a pass at one quarter of each screen dimension. The menu grows from 3 to 5 profiles and from 44 to 48 options with English and Brazilian Portuguese tooltips, including color temperature and reflection strength.
 
-## Technical notes
+</details>
+
+<details>
+<summary><b>Technical notes and local tests</b></summary>
 
 - Helios GT takes its name from the Greek sun god, the lightness of helium and the graphics card used during development.
 - A radial projection concentrates shadow detail near the camera. Opaque terrain and cutout foliage have separate rendering paths.
@@ -207,6 +282,14 @@ Medium shortens the shadow range from 48 to 32 blocks and reserves several costl
 - Waves reduce fine detail at a distance. Scene reflections and refraction read a copy of the scene at half width and height. Bloom and sun rays use one quarter of each dimension.
 - To check the menu from a source checkout, run `python -B tests/test_settings.py` with Python 3.9 or newer.
 
-## License
+To run the full test suite from the repository root, use `python -B -m unittest discover -s tests`.
 
-Created by **rimixyz** and distributed under the [MIT license](LICENSE).
+</details>
+
+## Found a problem?
+
+[Open an issue](https://github.com/rimixyz/helios-gt/issues/new) with your Helios GT, Minecraft, Iris and Sodium versions, GPU, profile and steps to reproduce the scene. If you include a screenshot, hide chat, coordinates and server details.
+
+---
+
+Created by **[rimixyz](https://github.com/rimixyz)** · [MIT license](LICENSE) · [All releases](https://github.com/rimixyz/helios-gt/releases) · [Back to top](#helios-gt-120)
