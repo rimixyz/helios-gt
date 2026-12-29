@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/rimixyz/helios-gt/releases/download/v1.2.0/Helios.GT.v1.2.0.zip"><img src="docs/assets/download-en.svg" width="290" alt="Download Helios GT 1.2.0 ZIP"></a>
+  <a href="https://github.com/sponsors/rimixyz"><img src="docs/assets/sponsor-en.svg" width="191" alt="Sponsor rimixyz on GitHub Sponsors"></a>
 </p>
 
 <p align="center">
